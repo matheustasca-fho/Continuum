@@ -31,32 +31,6 @@
   margin-bottom: 4vh;
 }
 
-/* Faixa de Reserva Ativa */
-.reserva-banner {
-  background-color: var(--color-warning-bg);
-  border: 1px solid var(--color-warning);
-  border-radius: var(--radius-md);
-  padding: 12px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4vh;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.reserva-banner__info {
-  color: var(--color-warning);
-  font-size: 14px;
-}
-.reserva-banner__info strong {
-  font-weight: 700;
-  color: #b75300;
-  margin-right: 6px;
-}
-.reserva-banner__actions {
-  display: flex;
-  gap: 10px;
-}
 .btn--sm {
   padding: 6px 12px;
   font-size: 12px;
@@ -86,7 +60,7 @@
 
 /* Board Container */
 .board-container {
-  background-color: #eaeae2;
+  background-color: var(--color-sand-deep);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: 40px;
@@ -363,7 +337,7 @@
 }
 .lote-card__badge-novo {
   background: var(--color-success);
-  color: var(--color-white);
+  color: #fff;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -623,7 +597,7 @@
 }
 
 .btn--filter.btn--filter {
-  background: white;
+  background: var(--color-white);
   border: 1px solid var(--color-border);
   color: var(--color-charcoal-text);
   display: flex;
@@ -638,7 +612,7 @@
   position: absolute;
   right: 0;
   top: 100%;
-  background: white;
+  background: var(--color-white);
   border: 1px solid var(--color-border);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   border-radius: 8px;
@@ -844,7 +818,7 @@
   gap: 6px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid #dcd9cf;
+  border: 1px solid var(--color-border);
   background: var(--color-white);
   color: var(--color-charcoal-text);
   font-family: var(--font-body);
@@ -863,7 +837,7 @@
 .chip--active {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
 }
 
 .filter-chip-active {
@@ -973,7 +947,7 @@
 
 .dl-spec-box {
   background: var(--color-sand-offwhite);
-  border: 1px solid #e4e1d8;
+  border: 1px solid var(--color-border);
   border-radius: 9px;
   padding: 10px 12px;
 }
@@ -994,7 +968,7 @@
 }
 
 .dl-briefing-card {
-  background: #fbfaf7;
+  background: var(--color-sand-lighter);
   border: 1px dashed rgba(120, 39, 54, 0.32);
   border-radius: 11px;
   padding: 14px 16px;
@@ -1043,4 +1017,31 @@
 /* O atributo hidden precisa vencer o display do estado vazio */
 .empty-state[hidden] {
   display: none;
+}
+
+/* ==========================================================
+   MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+   ========================================================== */
+:root[data-theme="dark"] .lote-card__btn-fav {
+  background: rgba(35, 38, 45, 0.9);
+}
+
+/* Paginação da vitrine */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.pagination[hidden] {
+  display: none;
+}
+.pagination__info {
+  font: 0.8rem var(--font-detail);
+  color: var(--color-muted-text);
+}
+.pagination__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

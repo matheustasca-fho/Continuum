@@ -186,11 +186,6 @@
   const setupLogo = () => {
     const logo = host.querySelector("[data-header-logo]");
     if (!logo) return;
-
-    if (role === "empresa") {
-      logo.style.display = "none";
-      return;
-    }
     logo.src = new URL("assets/images/logo-circular.png", ROOT).href;
     logo.style.display = "";
   };
@@ -229,6 +224,96 @@
     );
   };
 
+  // Tema: aplicado e controlado por js/shared/theme.js (carregado aqui para todas as telas com sidebar).
+  if (!globalThis.ContinuumTheme) {
+    const themeScript = document.createElement("script");
+    themeScript.src = new URL("../../js/shared/theme.js", script.src).href;
+    document.head.appendChild(themeScript);
+  }
+
+  const setupTopbar = async () => {
+    const main = document.querySelector("main.main-content");
+    if (active !== "painel" || !main || !session?.token) return;
+
+    const bar = document.createElement("div");
+    bar.className = "topbar";
+    bar.innerHTML = `
+      <div class="topbar__actions">
+        <button data-theme-switch></button>
+        <div class="notif">
+          <button class="topbar__btn topbar__btn--icon" type="button" aria-expanded="false" aria-controls="notifPanel" aria-label="Notificações" title="Notificações" data-notif-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="notif__badge" data-notif-badge hidden>0</span>
+          </button>
+          <div class="notif__panel" id="notifPanel" role="dialog" aria-label="Notificações" hidden data-notif-panel>
+            <div class="notif__head">
+              <strong>Notificações</strong>
+              <button class="notif__all" type="button" data-notif-all>Marcar todas como lidas</button>
+            </div>
+            <ul class="notif__list" data-notif-list></ul>
+          </div>
+        </div>
+      </div>`;
+    main.prepend(bar);
+
+    globalThis.ContinuumTheme?.montarTodos();
+
+    const { api } = await import(new URL("../../js/shared/api.js", script.src).href);
+    const toggle = bar.querySelector("[data-notif-toggle]");
+    const panel = bar.querySelector("[data-notif-panel]");
+    const badge = bar.querySelector("[data-notif-badge]");
+    const list = bar.querySelector("[data-notif-list]");
+
+    const render = (itens) => {
+      const naoLidas = itens.filter((n) => !n.lida).length;
+      badge.textContent = naoLidas > 99 ? "99+" : String(naoLidas);
+      badge.hidden = naoLidas === 0;
+      list.replaceChildren();
+      if (!itens.length) {
+        const vazio = document.createElement("li");
+        vazio.className = "notif__empty";
+        vazio.textContent = "Nenhuma notificação.";
+        list.appendChild(vazio);
+        return;
+      }
+      itens.slice(0, 30).forEach((n) => {
+        const li = document.createElement("li");
+        li.className = "notif__item" + (n.lida ? "" : " notif__item--unread");
+        li.tabIndex = 0;
+        const titulo = document.createElement("strong");
+        titulo.textContent = n.titulo || n.tipo;
+        const msg = document.createElement("p");
+        msg.textContent = n.mensagem || "";
+        const data = document.createElement("time");
+        data.textContent = n.criadoEm ? new Date(n.criadoEm).toLocaleString("pt-BR") : "";
+        li.append(titulo, msg, data);
+        if (!n.lida) {
+          const ler = () => api.marcarNotificacaoLida(n.id).then(carregar).catch(() => {});
+          li.addEventListener("click", ler);
+          li.addEventListener("keydown", (e) => e.key === "Enter" && ler());
+        }
+        list.appendChild(li);
+      });
+    };
+
+    const carregar = () =>
+      api.listarNotificacoes().then((itens) => render(Array.isArray(itens) ? itens : [])).catch(() => {});
+
+    const abrirPainel = (abrir) => {
+      panel.hidden = !abrir;
+      toggle.setAttribute("aria-expanded", String(abrir));
+      if (abrir) carregar();
+    };
+    toggle.addEventListener("click", () => abrirPainel(panel.hidden));
+    document.addEventListener("click", (e) => !bar.contains(e.target) && abrirPainel(false));
+    document.addEventListener("keydown", (e) => e.key === "Escape" && !panel.hidden && (abrirPainel(false), toggle.focus()));
+    bar.querySelector("[data-notif-all]").addEventListener("click", () =>
+      api.marcarTodasNotificacoesLidas().then(carregar).catch(() => {}),
+    );
+    carregar();
+    setInterval(() => document.hidden || carregar(), 60000);
+  };
+
   const mount = (html) => {
     host.innerHTML = html;
 
@@ -251,6 +336,7 @@
 
     setupLogout();
     setupSidebarToggle();
+    setupTopbar();
 
     document.dispatchEvent(new CustomEvent("header:ready"));
   };

@@ -100,7 +100,7 @@ a:focus-visible {
 
 .projects-page__title {
   margin: 0;
-  color: #414141;
+  color: var(--color-charcoal-text);
   font: 400 clamp(2rem, 3vw, 2.55rem)/1 var(--font-title);
   letter-spacing: 0.035em;
   text-transform: uppercase;
@@ -108,7 +108,7 @@ a:focus-visible {
 
 .projects-page__subtitle {
   margin-top: 12px;
-  color: #5e6266;
+  color: var(--color-muted-text);
   font-size: 16px;
 }
 
@@ -137,7 +137,7 @@ a:focus-visible {
   padding: 0 0 13px;
   border: 0;
   background: transparent;
-  color: #737373;
+  color: var(--color-muted-text);
   cursor: pointer;
   font: 400 17px var(--font-detail);
   text-transform: uppercase;
@@ -221,7 +221,7 @@ a:focus-visible {
 
 .project-row__title {
   margin: 0;
-  color: #565656;
+  color: var(--color-muted-text);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.3;
@@ -229,7 +229,7 @@ a:focus-visible {
 
 .project-row__meta {
   margin-top: 12px;
-  color: #777;
+  color: var(--color-muted-text);
   font: 12px/1.4 var(--font-detail);
 }
 
@@ -257,24 +257,24 @@ a:focus-visible {
 }
 
 .project-row__status--done {
-  color: #365646;
-  background: #dce9df;
+  color: var(--color-muted-text);
+  background: var(--color-sand-deep);
 }
 
 .project-row__status--progress {
   color: #27649a;
-  background: #dce9f5;
+  background: var(--color-sand-deep);
 }
 
 .project-row__status--late {
   color: #9b303b;
-  background: #f8dfe1;
+  background: var(--color-sand-deep);
 }
 
 .project-row__more {
   border: 0;
-  background: #e3e3df;
-  color: #666;
+  background: var(--color-sand-deep);
+  color: var(--color-muted-text);
   cursor: pointer;
   transition:
     background 0.2s,
@@ -297,7 +297,7 @@ a:focus-visible {
 
 .project-row__details-inner {
   overflow: hidden;
-  color: #667085;
+  color: var(--color-muted-text);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -611,7 +611,7 @@ a:focus-visible {
   margin: 14px 16px -52px 0;
   border: 1px solid rgba(120, 39, 54, 0.15);
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-white);
   color: var(--wine);
   cursor: pointer;
   font-size: 24px;
@@ -673,7 +673,7 @@ a:focus-visible {
   min-height: 0;
   max-width: 390px;
   margin: 0 auto;
-  color: #667085;
+  color: var(--color-muted-text);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -698,7 +698,7 @@ a:focus-visible {
 
 .project-dialog .consent-dialog__cancel {
   border: 1px solid var(--line) !important;
-  background: #fff !important;
+  background: var(--color-white) !important;
 }
 
 .project-dialog .consent-dialog__confirm {
@@ -773,20 +773,20 @@ a:focus-visible {
 }
 
 .project-row__status--done {
-  color: #3f654c;
-  background: #e4f1e5;
+  color: var(--color-muted-text);
+  background: var(--color-sand-lighter);
   box-shadow: inset 0 0 0 1px rgba(63, 101, 76, 0.06);
 }
 
 .project-row__status--progress {
   color: #315f89;
-  background: #e4eff9;
+  background: var(--color-sand-deep);
   box-shadow: inset 0 0 0 1px rgba(49, 95, 137, 0.06);
 }
 
 .project-row__status--late {
   color: #8c414c;
-  background: #fae7e9;
+  background: var(--color-sand-deep);
   box-shadow: inset 0 0 0 1px rgba(140, 65, 76, 0.06);
 }
 
@@ -844,7 +844,7 @@ a:focus-visible {
   width: 58px;
   height: 58px;
   margin: 22px auto 0;
-  border: 1px solid #efd7db;
+  border: 1px solid var(--color-border);
   border-radius: 19px;
   background: linear-gradient(145deg, #fff8f8, #f9e8eb);
   color: var(--wine);
@@ -872,7 +872,7 @@ a:focus-visible {
 
 .project-dialog .consent-dialog__panel h2 {
   margin: 9px 0 11px;
-  color: #303947;
+  color: var(--color-charcoal-text);
   font: 400 30px/1.08 var(--title);
   letter-spacing: 0.025em;
   text-transform: uppercase;
@@ -880,7 +880,7 @@ a:focus-visible {
 
 .project-dialog .consent-dialog__panel p:last-of-type {
   max-width: 390px;
-  color: #697382;
+  color: var(--color-muted-text);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -906,9 +906,9 @@ a:focus-visible {
 }
 
 .project-dialog .consent-dialog__cancel {
-  border: 1px solid #e5dfe0 !important;
-  background: #fff !important;
-  color: #596270 !important;
+  border: 1px solid var(--color-border) !important;
+  background: var(--color-white) !important;
+  color: var(--color-muted-text) !important;
   box-shadow: 0 5px 13px rgba(45, 55, 72, 0.06);
 }
 
@@ -988,9 +988,9 @@ a:focus-visible {
 
 .projects-search input {
   padding: 8px 14px;
-  border: 1px solid #d5dae1;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-white);
   font-family: var(--font-body);
   font-size: 13px;
   min-width: 220px;
@@ -1018,7 +1018,7 @@ a:focus-visible {
   margin: 18px 0 24px;
   padding: 18px;
   border-radius: 12px;
-  background: #faf9f5;
+  background: var(--color-sand-lighter);
   border: 1px dashed rgba(120, 39, 54, 0.28);
 }
 
@@ -1047,9 +1047,9 @@ a:focus-visible {
 .creative-field textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #d6dbe2;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-white);
   font-family: var(--font-body);
   font-size: 13.5px;
   color: var(--color-charcoal-text);
@@ -1085,4 +1085,18 @@ a:focus-visible {
 }
 .project-dialog .consent-dialog__panel {
   margin: auto;
+}
+
+/* ==========================================================
+   MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+   ========================================================== */
+:root[data-theme="dark"] .projects-page__header {
+  background: linear-gradient(135deg, var(--color-white), var(--color-primary-light));
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .projects-board {
+  background: var(--color-sand-lighter);
+}
+:root[data-theme="dark"] .project-row:hover {
+  background: var(--color-primary-light);
 }

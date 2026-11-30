@@ -1,3 +1,4 @@
+@import url("../../css/theme.css");
 /* CONTINUUM - componente Header (navbar lateral fixa) */
 :root {
   --color-primary: #782736;
@@ -44,9 +45,7 @@
 .sidebar__logo-image {
   width: 56px;
   height: 56px;
-  object-fit: cover;
-  border-radius: 14px;
-  background: #080607;
+  object-fit: contain;
   flex-shrink: 0;
 }
 .sidebar__logo {
@@ -236,4 +235,126 @@
   .app-layout.sidebar-collapsed .main-content {
     padding-top: 24px;
   }
+}
+
+/* Barra superior do painel: notificações + tema */
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: calc(-1 * var(--space-2xl, 28px)) 0 var(--space-xl, 20px);
+  padding: 10px 16px;
+  background: var(--color-primary);
+  border-radius: 0 0 8px 8px;
+}
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: 600 0.875rem var(--font-body);
+  cursor: pointer;
+}
+.topbar__btn:hover,
+.topbar__btn:focus-visible {
+  background: rgba(255, 255, 255, 0.15);
+}
+.topbar__btn--icon {
+  position: relative;
+  padding: 8px;
+}
+.topbar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.topbar__btn--icon .notif__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+.topbar .theme-switch {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.notif {
+  position: relative;
+}
+.notif__badge {
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: #782736;
+  font-size: 0.75rem;
+  text-align: center;
+}
+.notif__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(360px, calc(100vw - 32px));
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-charcoal-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+.notif__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.85rem;
+}
+.notif__all {
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.notif__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notif__item,
+.notif__empty {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.8rem;
+}
+.notif__item p {
+  margin: 4px 0;
+}
+.notif__item time {
+  font: 0.7rem var(--font-detail);
+  opacity: 0.7;
+}
+.notif__item--unread {
+  background: var(--color-primary-light);
+  border-left: 3px solid var(--color-primary);
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .topbar {
+  background: #782736;
 }

@@ -1019,3 +1019,29 @@ body::before {
     height: 90px;
   }
 }
+
+/* ==========================================================
+       MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+       ========================================================== */
+/* Fita métrica no rodapé do card: traços claros sobre faixa escura */
+:root[data-theme="dark"] .profile-card {
+  background-image:
+    repeating-linear-gradient(to right, #c8ccd4 0, #c8ccd4 1px, transparent 1px, transparent 9px),
+    repeating-linear-gradient(to right, transparent 0, transparent 4px, #c8ccd4 4px, #c8ccd4 5px, transparent 5px, transparent 10px),
+    repeating-linear-gradient(to right, #c8ccd4 0, #c8ccd4 2px, transparent 2px, transparent 50px),
+    linear-gradient(to bottom, var(--color-border) 0%, var(--color-border) 1px, var(--color-sand-deep) 1px, var(--color-sand-deep) 100%);
+}
+/* Texto sobre vinho continua branco (--color-white vira cinza no escuro) */
+:root[data-theme="dark"] .avatar__edit,
+:root[data-theme="dark"] .tag-chip__check,
+:root[data-theme="dark"] .tag-chip__input:checked + .tag-chip__label {
+  color: #fff;
+}
+:root[data-theme="dark"] .avatar__edit {
+  border-color: var(--color-sand-offwhite);
+}
+/* Toast: fundo escuro fixo (charcoal vira claro no escuro) */
+:root[data-theme="dark"] .toast {
+  background-color: #3a3f49;
+  color: #fff;
+}

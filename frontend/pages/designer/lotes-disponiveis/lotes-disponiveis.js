@@ -5,27 +5,24 @@ import { dates } from "../../../js/shared/dates.js";
 const $ = (id) => document.getElementById(id);
 const drawerLote = $("drawer-lote");
 const drawerLoja = $("drawer-loja");
-const filtrosAtivosWrap = $("filtros-ativos");
-const listaChipsFiltros = $("lista-chips-filtros");
 const grid = document.getElementById("lotes-grid");
 const lojasRibbon = document.getElementById("lojas-ribbon");
 const countSalvos = document.getElementById("count-salvos");
 const emptyState = document.getElementById("empty-state");
-const bannerReserva = document.getElementById("faixa-reserva");
-const textoReserva = document.getElementById("reserva-banner-texto");
 const inputBusca = document.getElementById("input-busca");
-const filterMenu = document.getElementById("filter-menu");
 
 // Estado Local
 let currentAba = "todos"; // todos | salvos
 let filtroLojaId = "todas";
-let filtroMaterial = "TODOS";
-let filtroLogistica = "TODAS";
 let termoBusca = "";
 let designer = null;
 let lotes = [];
 let lojas = [];
 let loteSelecionado = null;
+// Paginação no cliente: só a página atual vira DOM (cards + imagens)
+const POR_PAGINA = 12;
+let pagina = 1;
+const pager = document.getElementById("lotes-paginacao");
 
 const escapeHtml = (v) =>
   String(v ?? "").replace(
@@ -40,6 +37,29 @@ const escapeHtml = (v) =>
       })[c],
   );
 
+// Favoritos ficam em cookie do navegador, um por designer (não são guardados no servidor)
+const cookieFavoritos = () => `continuum_favoritos_${designer?.id || "anon"}`;
+
+function lerFavoritos() {
+  const par = document.cookie
+    .split("; ")
+    .find((c) => c.startsWith(`${cookieFavoritos()}=`));
+  if (!par) return [];
+  try {
+    const lista = JSON.parse(decodeURIComponent(par.split("=").slice(1).join("=")));
+    return Array.isArray(lista) ? lista.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function alternarFavorito(id) {
+  const atual = lerFavoritos();
+  const lista = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
+  document.cookie = `${cookieFavoritos()}=${encodeURIComponent(JSON.stringify(lista))}; path=/; max-age=31536000; SameSite=Lax`;
+  return lista;
+}
+
 const fmtTempo = (isoString) => {
   const diffHoras = Math.floor((new Date() - new Date(isoString)) / 3600000);
   if (diffHoras < 24) return `há ${Math.max(0, diffHoras)} h`;
@@ -48,6 +68,8 @@ const fmtTempo = (isoString) => {
 
 async function init() {
   designer = await api.getDesigner();
+  const empresas = await api.listarEmpresas();
+  designer.favoritos = lerFavoritos();
   lotes = await api.listarLotesVitrineSP();
   if (
     designer.reservaAtiva &&
@@ -55,8 +77,7 @@ async function init() {
   ) {
     const reserved = await api.obterLotePorCodigo(designer.reservaAtiva);
     if (reserved) {
-      const companies = await api.listarEmpresas(),
-        e = companies.find((x) => x.id === reserved.empresaId);
+      const e = empresas.find((x) => x.id === reserved.empresaId);
       lotes.push({
         ...reserved,
         lojaId: e?.id || reserved.empresaId,
@@ -66,7 +87,7 @@ async function init() {
       });
     }
   }
-  lojas = (await api.listarEmpresas())
+  lojas = empresas
     .filter((e) => (e.uf || "").toUpperCase() === "SP" && e.assinatura?.status === "ATIVA")
     .map((e) => ({
       id: e.id,
@@ -81,9 +102,7 @@ async function init() {
     }));
 
   renderLojas();
-  renderActiveFilters();
   renderGrid();
-  renderFaixaReserva();
   setupListeners();
 }
 
@@ -101,62 +120,6 @@ function renderLojas() {
   lojasRibbon.innerHTML = html;
 }
 
-function renderActiveFilters() {
-  const chips = [];
-  if (filtroLojaId !== "todas") {
-    const lj = lojas.find((x) => x.id === filtroLojaId);
-    if (lj) chips.push(`Loja: ${lj.nome}`);
-  }
-  if (filtroMaterial !== "TODOS") {
-    chips.push(`Material: ${filtroMaterial}`);
-  }
-  if (termoBusca.trim()) {
-    chips.push(`Busca: "${termoBusca.trim()}"`);
-  }
-
-  if (chips.length === 0) {
-    filtrosAtivosWrap.hidden = true;
-    listaChipsFiltros.innerHTML = "";
-    return;
-  }
-
-  filtrosAtivosWrap.hidden = false;
-  listaChipsFiltros.innerHTML = chips
-    .map((c) => `<span class="filter-chip-active">${escapeHtml(c)}</span>`)
-    .join("");
-}
-
-function clearAllFilters() {
-  filtroLojaId = "todas";
-  filtroMaterial = "TODOS";
-  termoBusca = "";
-  if (inputBusca) inputBusca.value = "";
-  if ($("label-filtro-material")) {
-    $("label-filtro-material").textContent = "Filtrar material";
-  }
-  filterMenu
-    ?.querySelectorAll(".dropdown-item")
-    .forEach((li) =>
-      li.classList.toggle("dropdown-item--active", li.dataset.material === "TODOS"),
-    );
-  renderLojas();
-  renderActiveFilters();
-  renderGrid();
-}
-
-function renderFaixaReserva() {
-  if (designer.reservaAtiva) {
-    const lote = lotes.find((l) => l.id === designer.reservaAtiva);
-    const loja = lojas.find((l) => l.id === lote?.lojaId);
-    if (lote) {
-      textoReserva.innerHTML = `${lote.codigo} • ${loja?.nome || lote.nomeEmpresa} • retirar em 10 dias úteis`;
-      bannerReserva.hidden = false;
-      return;
-    }
-  }
-  bannerReserva.hidden = true;
-}
-
 function renderGrid() {
   grid.innerHTML = "";
   const exibirLotes = lotes.filter((l) => {
@@ -168,16 +131,6 @@ function renderGrid() {
     // BE-07.1: Filtro por empresa/loja
     if (filtroLojaId !== "todas" && l.lojaId !== filtroLojaId && l.empresaId !== filtroLojaId) {
       return false;
-    }
-    // BE-07.2: Filtro por material
-    if (filtroMaterial !== "TODOS") {
-      const mat = String(l.material || l.descricao || "").toLowerCase();
-      if (!mat.includes(filtroMaterial.toLowerCase())) return false;
-    }
-    // BE-07.3: Filtro por logística
-    if (filtroLogistica !== "TODAS") {
-      const aceitas = (l.logistica_aceita || []).map((x) => x.toLowerCase());
-      if (!aceitas.includes(filtroLogistica.toLowerCase())) return false;
     }
     // Busca textual
     if (termoBusca) {
@@ -191,12 +144,17 @@ function renderGrid() {
 
   if (exibirLotes.length === 0) {
     emptyState.hidden = false;
+    renderPaginacao(0);
     return;
   }
 
   emptyState.hidden = true;
 
-  exibirLotes.forEach((lote, index) => {
+  const totalPaginas = Math.ceil(exibirLotes.length / POR_PAGINA);
+  pagina = Math.min(Math.max(1, pagina), totalPaginas);
+  renderPaginacao(totalPaginas);
+
+  exibirLotes.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).forEach((lote, index) => {
     const loja = lojas.find((lj) => lj.id === lote.lojaId) || {
       id: lote.empresaId,
       nome: lote.nomeEmpresa || "—",
@@ -241,6 +199,16 @@ function renderGrid() {
     `;
     grid.appendChild(div);
   });
+}
+
+function renderPaginacao(totalPaginas) {
+  if (!pager) return;
+  pager.hidden = totalPaginas <= 1;
+  if (pager.hidden) return;
+  pager.innerHTML = `
+    <button type="button" class="btn btn--secondary pagination__btn" data-pagina="${pagina - 1}" ${pagina === 1 ? "disabled" : ""}>Anterior</button>
+    <span class="pagination__info" aria-live="polite">Página ${pagina} de ${totalPaginas}</span>
+    <button type="button" class="btn btn--secondary pagination__btn" data-pagina="${pagina + 1}" ${pagina === totalPaginas ? "disabled" : ""}>Próxima</button>`;
 }
 
 function openDrawerLote(id) {
@@ -385,6 +353,7 @@ function setupListeners() {
         .forEach((t) => t.classList.remove("tab--active"));
       e.currentTarget.classList.add("tab--active");
       currentAba = e.currentTarget.dataset.aba;
+      pagina = 1;
       renderGrid();
     });
   });
@@ -395,6 +364,7 @@ function setupListeners() {
       const chip = e.target.closest(".chip");
       if (!chip) return;
       filtroLojaId = chip.dataset.lojaId || "todas";
+      pagina = 1;
       renderLojas();
       renderGrid();
     });
@@ -404,32 +374,25 @@ function setupListeners() {
   if (inputBusca) {
     inputBusca.addEventListener("input", (e) => {
       termoBusca = e.target.value.trim();
+      pagina = 1;
       renderGrid();
     });
   }
 
-  // BE-07.2 e BE-07.3: Listener de filtro por material e logística
-  if (filterMenu) {
-    filterMenu.addEventListener("click", (e) => {
-      const item = e.target.closest("[data-type], [data-logistica]");
-      if (!item) return;
-      if (item.dataset.type) {
-        const mapMat = { ALG: "algodão", JEA: "jeans", MAL: "malha", MET: "metal", TODOS: "TODOS" };
-        filtroMaterial = mapMat[item.dataset.type] || item.dataset.type;
-      }
-      if (item.dataset.logistica) {
-        filtroLogistica = item.dataset.logistica;
-      }
-      renderGrid();
-    });
-  }
+  pager?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pagina]");
+    if (!btn || btn.disabled) return;
+    pagina = Number(btn.dataset.pagina);
+    renderGrid();
+    grid.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   grid.addEventListener("click", async (e) => {
     const btnFav = e.target.closest(".lote-card__btn-fav");
     if (btnFav) {
       e.stopPropagation();
       const id = btnFav.dataset.id;
-      designer.favoritos = await api.alternarFavorito(id);
+      designer.favoritos = alternarFavorito(id);
       renderGrid();
       if (loteSelecionado && loteSelecionado.id === id) {
         openDrawerLote(id);
@@ -546,8 +509,6 @@ function setupListeners() {
     void tagAnim.offsetWidth;
     void tagAnim.offsetWidth;
     tagAnim.classList.add("anim-drop-tag");
-
-    renderFaixaReserva();
     renderLojas();
     renderGrid();
     m3.showModal();

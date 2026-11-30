@@ -136,13 +136,4 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
-  const hb = document.getElementById("loginHelp"),
-    hm = document.getElementById("loginHelpMessage");
-  hb?.addEventListener("click", () => {
-    hm.hidden = !hm.hidden;
-    hb.setAttribute("aria-expanded", String(!hm.hidden));
-  });
-  document.getElementById("loginHelpClose")?.addEventListener("click", () => {
-    hm.hidden = true;
-  });
 });

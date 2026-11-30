@@ -25,18 +25,6 @@
       ></div>
 
       <main class="main-content main-content--lotes">
-        <!-- FAIXA DE RESERVA ATIVA -->
-        <div id="faixa-reserva" class="reserva-banner" hidden>
-          <div class="reserva-banner__info">
-            <strong>Compromisso ativo:</strong>
-            <span id="reserva-banner-texto"></span>
-          </div>
-          <div class="reserva-banner__actions">
-            <button class="btn btn--secondary btn--sm" id="btn-banner-ver" type="button">
-              Ir para Meus Lotes →
-            </button>
-          </div>
-        </div>
 
         <div class="projects-page__header u-mt-lg">
           <p class="projects-page__eyebrow">VITRINE DE MATÉRIA-PRIMA · SP</p>
@@ -78,46 +66,6 @@
               />
             </div>
 
-            <div class="u-relative" id="materialFilterWrap">
-              <button
-                id="btn-abrir-filtros"
-                class="btn btn--outline btn--filter"
-                type="button"
-                aria-expanded="false"
-              >
-                <span id="label-filtro-material">Filtrar material</span> ▾
-              </button>
-
-              <ul class="filter-menu" id="filter-menu" style="display: none">
-                <li class="dropdown-item dropdown-item--active" data-material="TODOS">
-                  Todos os materiais
-                </li>
-                <li class="dropdown-item" data-material="algod">
-                  Algodão
-                </li>
-                <li class="dropdown-item" data-material="jeans">
-                  Jeans / Denim
-                </li>
-                <li class="dropdown-item" data-material="malha">
-                  Malha
-                </li>
-                <li class="dropdown-item" data-material="linho">
-                  Linho / Alfaiataria
-                </li>
-                <li class="dropdown-item dropdown-item--separated" data-material="LIMPAR">
-                  Limpar filtros
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- CHIPS DE FILTROS ATIVOS -->
-          <div class="active-filters" id="filtros-ativos" hidden>
-            <span class="active-filters__label">Filtros ativos:</span>
-            <div class="active-filters__list" id="lista-chips-filtros"></div>
-            <button class="btn-text" id="btn-limpar-filtros" type="button">
-              Limpar tudo
-            </button>
           </div>
 
           <!-- ABAS -->
@@ -148,6 +96,8 @@
               <div class="skeleton-line skeleton u-w-60"></div>
             </div>
           </div>
+
+          <nav class="pagination" id="lotes-paginacao" aria-label="Paginação dos lotes" hidden></nav>
 
           <!-- ESTADO VAZIO -->
           <div class="empty-state" id="empty-state" hidden>

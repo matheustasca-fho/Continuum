@@ -302,6 +302,58 @@ h1,
 .card-lote__footer {
   margin-top: auto;
   padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-lote__entrega {
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  color: var(--color-primary);
+  background: transparent;
+  font: 700 11px var(--font-detail);
+  cursor: pointer;
+}
+
+.card-lote__entrega:hover,
+.card-lote__entrega:focus-visible {
+  color: #fff;
+  background: var(--color-primary);
+}
+
+.entrega-opcoes {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.entrega-opcao {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid rgba(45, 55, 72, 0.18);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.entrega-opcao:has(input:checked) {
+  border-color: var(--color-primary);
+}
+
+.entrega-opcao span {
+  display: grid;
+  gap: 2px;
+}
+
+.entrega-opcao small {
+  color: var(--color-muted-text);
 }
 
 .badge {
@@ -2249,4 +2301,77 @@ textarea.form-input {
 /* Linhas da grade com a altura do card: com overflow:hidden o card encolhia e cortava o corpo */
 .lots-grid {
   grid-auto-rows: max-content;
+}
+
+/* ==========================================================================
+   MODO ESCURO (data-theme="dark" vem do header.js)
+   ========================================================================== */
+:root[data-theme="dark"] {
+  --color-panel: #1b1e23;
+}
+:root[data-theme="dark"] .lots-page-heading {
+  background: linear-gradient(135deg, var(--color-white), var(--color-primary-light));
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .lots-container {
+  box-shadow: none;
+}
+:root[data-theme="dark"] .lots-grid::after,
+:root[data-theme="dark"] .lots-container::after {
+  background: linear-gradient(180deg, transparent, var(--color-panel));
+}
+:root[data-theme="dark"] .card-lote {
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .card-lote__title,
+:root[data-theme="dark"] .status-menu__trigger,
+:root[data-theme="dark"] .status-menu__option {
+  color: var(--color-charcoal-text);
+}
+:root[data-theme="dark"] .card-lote__desc,
+:root[data-theme="dark"] .lot-group__header span,
+:root[data-theme="dark"] .field-hint,
+:root[data-theme="dark"] .search-dismiss,
+:root[data-theme="dark"] .filter-search-input::placeholder {
+  color: var(--color-muted-text);
+}
+:root[data-theme="dark"] .lot-group__header span,
+:root[data-theme="dark"] .search-toggle,
+:root[data-theme="dark"] .filter-search-input,
+:root[data-theme="dark"] .status-menu__trigger,
+:root[data-theme="dark"] .status-menu__options,
+:root[data-theme="dark"] .status-menu__option {
+  background: var(--color-white);
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .status-menu__option.is-selected {
+  background: var(--color-primary-light);
+}
+:root[data-theme="dark"] .btn--primary,
+:root[data-theme="dark"] .btn-fab {
+  color: #fff;
+}
+:root[data-theme="dark"] .btn--danger {
+  background: #3b1f1f;
+}
+:root[data-theme="dark"] .btn--danger:hover {
+  background: #4a2626;
+}
+:root[data-theme="dark"] .modal-box {
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .lot-fieldset {
+  background: var(--color-sand-deep);
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .curadoria-item {
+  background: var(--color-white);
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .lot-form-error {
+  background: #3b1f1f;
+}
+:root[data-theme="dark"] .btn--danger,
+:root[data-theme="dark"] .lot-form-error {
+  color: #ff8a80;
 }

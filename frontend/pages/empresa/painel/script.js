@@ -26,6 +26,25 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (title && data.empresa?.nomeFantasia)
     title.textContent = `OLÁ, ${data.empresa.nomeFantasia}`;
 
+  const ativos = data.projetos.filter(
+      (p) => !["FINALIZADO", "CONCLUÍDO", "ENVIADO PARA A LOJA"].includes(p.status),
+    ),
+    projetosBox = document.querySelector("[data-projetos-andamento]");
+  document.querySelector("[data-projetos-andamento-total]").textContent =
+    String(ativos.length);
+  projetosBox.replaceChildren(
+    ...ativos.slice(0, 2).map((p) => {
+      const card = document.createElement("div");
+      card.className = "project-card";
+      card.innerHTML =
+        '<div class="project-card__info"><h4 class="project-card__name"></h4><p class="project-card__designer"></p><span class="project-progress__text"></span></div>';
+      card.querySelector(".project-card__name").textContent = p.tituloPeca || p.peca || "Projeto";
+      card.querySelector(".project-card__designer").textContent = p.designer_nome ? `Por ${p.designer_nome}` : "";
+      card.querySelector(".project-progress__text").textContent = p.status || "";
+      return card;
+    }),
+  );
+
   const list = document.querySelector(".status-list");
   if (list) {
     list.replaceChildren();

@@ -1,4 +1,4 @@
-import { api, STATUS_CURADORIA } from "../../../js/shared/api.js";
+import { api } from "../../../js/shared/api.js";
 import { onlyDigits, mascaraCPF, validarCPF } from "../../../js/shared/validators.js";
 
 const META_CICLO = 5;
@@ -12,9 +12,7 @@ const obsEl = $("observacoesDoacao");
 const errEl = $("doacaoFormError");
 const listBody = $("doacoesListBody");
 const searchEl = $("searchDoacoes");
-const filterBtns = document.querySelectorAll(".filter-btn");
 
-let filtroAtual = "TODOS";
 let busca = "";
 let doacoesCache = [];
 let politicaPct = null;
@@ -24,9 +22,6 @@ const setErro = (msg) => (errEl.textContent = msg || "");
 
 function renderKpis(cupons) {
   $("kpiTotalDoacoes").textContent = String(doacoesCache.length);
-  $("kpiAguardando").textContent = String(
-    doacoesCache.filter((d) => d.statusCuradoria === STATUS_CURADORIA.AGUARDANDO).length,
-  );
   $("kpiComCpf").textContent = String(doacoesCache.filter((d) => d.cpfInformado).length);
   if (cupons !== undefined) $("kpiCuponsAtivos").textContent = String(cupons);
 }
@@ -35,28 +30,22 @@ function renderDoacoes() {
   const q = busca.trim().toLowerCase();
   const filtradas = doacoesCache.filter(
     (d) =>
-      (filtroAtual === "TODOS" || d.statusCuradoria === filtroAtual) &&
-      (!q || `${d.cpfInformado || ""} ${d.id} ${d.tipoPeca || d.tipo || ""}`.toLowerCase().includes(q)),
+      !q || `${d.cpfInformado || ""} ${d.id} ${d.tipoPeca || d.tipo || ""}`.toLowerCase().includes(q),
   );
 
   if (filtradas.length === 0) {
-    listBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#666;padding:1.5rem;">Nenhuma doação encontrada para este filtro.</td></tr>`;
+    listBody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#666;padding:1.5rem;">Nenhuma doação encontrada.</td></tr>`;
     return;
   }
 
   listBody.innerHTML = filtradas
     .map((d) => {
       const dt = d.criadoEm ? new Date(d.criadoEm).toLocaleDateString("pt-BR") : "—";
-      const badgeClass =
-        d.statusCuradoria === STATUS_CURADORIA.AGUARDANDO ? "badge-aguardando" : "badge-emlote";
       return `
         <tr>
-          <td><strong>${d.id}</strong></td>
-          <td>${dt}</td>
-          <td>${d.tipoPeca || d.tipo || "—"}</td>
-          <td>${d.pecas || 1} pç(s) · ${Number(d.pesoKg || 0).toFixed(1)} kg</td>
+          <td><strong>${d.id}</strong><br>${dt}</td>
+          <td>${d.tipoPeca || d.tipo || "—"}<br>${d.pecas || 1} pç(s) · ${Number(d.pesoKg || 0).toFixed(1)} kg</td>
           <td>${d.cpfInformado ? d.cpfInformado : "<span style='color:#999'>Sem CPF</span>"}</td>
-          <td><span class="badge-status ${badgeClass}">${d.statusCuradoria}</span></td>
         </tr>
       `;
     })
@@ -145,14 +134,6 @@ cpfEl.addEventListener("input", () => {
 searchEl?.addEventListener("input", () => {
   busca = searchEl.value;
   renderDoacoes();
-});
-filterBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    filterBtns.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    filtroAtual = btn.dataset.filter;
-    renderDoacoes();
-  });
 });
 
 form.addEventListener("submit", async (e) => {

@@ -551,3 +551,29 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* ==========================================================================
+   MODO ESCURO (data-theme="dark" vem do header.js)
+   ========================================================================== */
+:root[data-theme="dark"] .projects-page__header {
+  background: linear-gradient(135deg, var(--color-white), var(--color-primary-light));
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .board-container {
+  background-color: var(--color-sand-lighter);
+}
+:root[data-theme="dark"] .search-expandable,
+:root[data-theme="dark"] .form-control,
+:root[data-theme="dark"] .status-menu__trigger,
+:root[data-theme="dark"] .status-menu__options,
+:root[data-theme="dark"] .btn-form-cancel,
+:root[data-theme="dark"] .btn--filter.btn--filter,
+:root[data-theme="dark"] .filter-panel.filter-panel {
+  background: var(--color-white);
+  color: var(--color-charcoal-text);
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .btn-form-danger {
+  background: #3b1f1f;
+  color: #ff8a80;
+}

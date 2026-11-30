@@ -374,7 +374,7 @@ body::before {
   color: var(--color-charcoal-text);
 }
 .filter.is-active {
-  color: var(--color-white);
+  color: #fff;
   font-weight: 600;
 }
 
@@ -399,7 +399,7 @@ body::before {
 
 .filter.is-active .filter__count {
   background-color: rgba(255, 255, 255, 0.2);
-  color: var(--color-white);
+  color: #fff;
 }
 
 .bump {
@@ -447,7 +447,7 @@ body::before {
   color: #a0aec0;
 }
 .search__input:hover {
-  border-color: #cbd5e0;
+  border-color: var(--color-border);
 }
 
 .search__input:focus {
@@ -734,7 +734,7 @@ body::before {
 .btn-pill:hover {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
   transform: translateY(-2px);
   box-shadow: 0 6px 14px rgba(120, 39, 54, 0.22);
 }
@@ -765,7 +765,7 @@ body::before {
 
 .btn--primary {
   background-color: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
 }
 
 .btn--primary:hover {
@@ -959,11 +959,11 @@ body::before {
   height: 18px;
   border-radius: 50%;
   background-color: var(--color-white);
-  border: 2px solid #cbd5e0;
+  border: 2px solid var(--color-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-white);
+  color: #fff;
   transition: all 0.4s var(--transition-spring);
 }
 
@@ -1104,7 +1104,7 @@ body::before {
   gap: 10px 18px;
   font-size: 13px;
   background-color: var(--color-sand-offwhite);
-  border: 1px dashed #d9d4c9;
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-md) var(--space-lg);
   position: relative;
@@ -1191,7 +1191,7 @@ body::before {
   align-items: center;
   text-align: center;
   padding: var(--space-2xl) var(--space-lg);
-  border: 2px dashed #d9d4c9;
+  border: 2px dashed var(--color-border);
   border-radius: var(--radius-lg);
   background-color: rgba(255, 255, 255, 0.5);
 }
@@ -1349,8 +1349,8 @@ body::before {
   bottom: 32px;
   right: 32px;
   padding: 14px 22px;
-  background-color: var(--color-charcoal-text);
-  color: var(--color-white);
+  background-color: #2d3748;
+  color: #fff;
   font-size: 14px;
   font-weight: 500;
   border-radius: var(--radius-md);
@@ -1479,7 +1479,7 @@ body::before {
 }
 
 .btn-pill--danger {
-  background-color: #fdecec;
+  background-color: var(--color-sand-lighter);
   border-color: rgba(192, 40, 58, 0.25);
   color: var(--status-fail-text);
 }
@@ -1487,7 +1487,7 @@ body::before {
 .btn-pill--danger:hover {
   background-color: var(--status-fail-text);
   border-color: var(--status-fail-text);
-  color: var(--color-white);
+  color: #fff;
 }
 
 .cancel-warning-box {
@@ -1529,4 +1529,22 @@ body::before {
 .cancel-field select:focus,
 .cancel-field textarea:focus {
   border-color: var(--color-primary);
+}
+
+/* ==========================================================
+   MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+   ========================================================== */
+:root[data-theme="dark"] .lote:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+:root[data-theme="dark"] .empty {
+  background-color: var(--color-white);
+}
+:root[data-theme="dark"] {
+  --status-wait-bg: #3a2c17;
+  --status-wait-text: #ffb26b;
+  --status-ok-bg: #1d3320;
+  --status-ok-text: #7fd18b;
+  --status-fail-bg: #3b1f24;
+  --status-fail-text: #ff8a95;
 }

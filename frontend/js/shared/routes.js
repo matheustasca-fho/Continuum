@@ -157,14 +157,11 @@ export const ROUTES = {
   getDoadorStats: route("GET", "/doadores/me/estatisticas"),
   listarEmpresas: route("GET", "/empresas"),
   getDesigner: route("GET", "/designers/me"),
-  alternarFavorito: route(
-    "PUT",
-    "/designers/me/favoritos/:loteId",
-    ([loteId]) => ({ loteId }),
-  ),
   getEmpresaDashboardStats: route("GET", "/empresas/me/dashboard"),
   obterCertificadoEmpresa: route("GET", "/empresas/me/certificado"),
   listarNotificacoes: route("GET", "/notificacoes"),
+  marcarNotificacaoLida: route("PATCH", "/notificacoes/:id/leitura", () => ({})),
+  marcarTodasNotificacoesLidas: route("PATCH", "/notificacoes/leitura", () => ({})),
   listarDoacoesEmpresa: route("GET", "/empresas/me/doacoes"),
   registrarDoacaoEmpresa: route(
     "POST",
@@ -216,7 +213,7 @@ const readCurrentToken = () => {
 };
 
 // Skeleton de carga inicial: <main data-skeleton> fica em skeleton até as primeiras requisições GET da página terminarem.
-const SKELETON_IGNORAR = new Set(["buscarCep", "consultarCNPJ"]);
+const SKELETON_IGNORAR = new Set(["buscarCep", "consultarCNPJ", "listarNotificacoes"]);
 let skeletonPendentes = 0;
 let skeletonConcluido = false;
 let skeletonTimer = null;
@@ -243,6 +240,50 @@ if (globalThis.document) {
   setTimeout(skeletonConcluir, 10000);
 }
 
+// Loading automático das ações de formulário: toda requisição que altera dados (POST/PUT/PATCH/DELETE)
+// mostra o spinner no último botão acionado pelo usuário e o desabilita até a resposta (evita envio duplo).
+// GETs de carga inicial já usam o skeleton; botões em loading próprio (runWithDynamicLoading) são ignorados.
+const JANELA_ACAO_MS = 20000; // cobre confirm()/prompt() entre o clique e a requisição
+let ultimoAcionador = null;
+const loadingPorBotao = new Map();
+
+if (globalThis.document) {
+  const registrarAcionador = (btn) => {
+    if (btn && !btn.closest("[data-no-loading]")) ultimoAcionador = { btn, em: Date.now() };
+  };
+  document.addEventListener("click", (e) => registrarAcionador(e.target.closest?.("button, [role='button'], input[type='submit']")), true);
+  document.addEventListener("submit", (e) => registrarAcionador(e.submitter || e.target.querySelector("[type='submit']")), true);
+}
+
+function botaoDaAcao() {
+  if (!ultimoAcionador || Date.now() - ultimoAcionador.em > JANELA_ACAO_MS) return null;
+  const { btn } = ultimoAcionador;
+  if (!btn.isConnected) return null;
+  // já em loading por outro mecanismo da tela (e não por nós)
+  if (btn.classList.contains("btn--loading") && !loadingPorBotao.has(btn)) return null;
+  return btn;
+}
+
+async function comLoadingNoBotao(executar) {
+  const btn = botaoDaAcao();
+  if (!btn) return executar();
+  const { setButtonLoading } = await import("./loader.js");
+  const ativos = loadingPorBotao.get(btn) || 0;
+  loadingPorBotao.set(btn, ativos + 1);
+  if (ativos === 0) setButtonLoading(btn, true, btn.dataset.loadingLabel || "Processando…");
+  try {
+    return await executar();
+  } finally {
+    const restantes = loadingPorBotao.get(btn) - 1;
+    if (restantes > 0) {
+      loadingPorBotao.set(btn, restantes);
+    } else {
+      loadingPorBotao.delete(btn);
+      setButtonLoading(btn, false);
+    }
+  }
+}
+
 export async function requestRoute(name, args = []) {
   const rastrear =
     ROUTES[name]?.method === "GET" &&
@@ -253,7 +294,10 @@ export async function requestRoute(name, args = []) {
     clearTimeout(skeletonTimer);
   }
   try {
-    return await executarRota(name, args);
+    const metodo = ROUTES[name]?.method;
+    return metodo && metodo !== "GET"
+      ? await comLoadingNoBotao(() => executarRota(name, args))
+      : await executarRota(name, args);
   } finally {
     if (rastrear) {
       skeletonPendentes--;

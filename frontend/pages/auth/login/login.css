@@ -443,3 +443,33 @@
     transition-duration: 0.01ms;
   }
 }
+
+/* Seletor de tema no rodapé, à direita */
+.login-card__footer {
+  gap: 0.6rem;
+}
+.login-card__theme {
+  color: var(--color-primary);
+}
+
+/* ==========================================================================
+   MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+   ========================================================================== */
+:root[data-theme="dark"] .login-card {
+  background: rgba(35, 38, 45, 0.85);
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .login-switch {
+  background: var(--color-sand-deep);
+}
+:root[data-theme="dark"] .login-form__input.form-input,
+:root[data-theme="dark"] .recovery-form__field .form-input,
+:root[data-theme="dark"] .login-card__help,
+:root[data-theme="dark"] .login-card__help-message {
+  background: var(--color-white);
+  border-color: var(--color-border);
+  color: var(--color-charcoal-text);
+}
+:root[data-theme="dark"] .login-card__signup {
+  border-top-color: var(--color-border);
+}

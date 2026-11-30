@@ -57,10 +57,6 @@
             <div class="doacoes-kpi__label">Doações registradas</div>
           </article>
           <article class="doacoes-kpi">
-            <div class="doacoes-kpi__num" id="kpiAguardando">0</div>
-            <div class="doacoes-kpi__label">Aguardando curadoria</div>
-          </article>
-          <article class="doacoes-kpi">
             <div class="doacoes-kpi__num" id="kpiComCpf">0</div>
             <div class="doacoes-kpi__label">Vinculadas a CPF</div>
           </article>
@@ -144,13 +140,16 @@
 
               <div class="doacao-form-grid">
                 <div class="doacao-field doacao-field--full">
-                  <label for="tipoPeca">Tipo de peça / Material *</label>
-                  <input
-                    id="tipoPeca"
-                    type="text"
-                    placeholder="Ex.: Camisetas de algodão, Jeans, Retalhos de malha"
-                    required
-                  />
+                  <label for="tipoPeca">Material *</label>
+                  <!-- mesmos materiais que o backend reconhece em Lotes::inferirMaterial -->
+                  <select id="tipoPeca" required>
+                    <option value="">Selecione o material</option>
+                    <option value="algodão">Algodão</option>
+                    <option value="jeans">Jeans</option>
+                    <option value="malha">Malha</option>
+                    <option value="seda">Seda</option>
+                    <option value="metal">Metal (botões, zíperes)</option>
+                  </select>
                 </div>
 
                 <div class="doacao-field">
@@ -228,29 +227,6 @@
                 />
               </div>
 
-              <div class="filter-bar" role="group" aria-label="Filtrar por situação">
-                <button
-                  type="button"
-                  class="filter-btn active"
-                  data-filter="TODOS"
-                >
-                  Todas
-                </button>
-                <button
-                  type="button"
-                  class="filter-btn"
-                  data-filter="Aguardando curadoria"
-                >
-                  Aguardando curadoria
-                </button>
-                <button
-                  type="button"
-                  class="filter-btn"
-                  data-filter="Em lote"
-                >
-                  Em lote
-                </button>
-              </div>
             </div>
 
             <div class="doacao-table-wrap">
@@ -260,7 +236,6 @@
                     <th>ID / Data</th>
                     <th>Material & Volume</th>
                     <th>Doador / Cupom</th>
-                    <th>Curadoria</th>
                   </tr>
                 </thead>
                 <tbody id="doacoesListBody"></tbody>

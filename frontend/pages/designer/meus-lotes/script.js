@@ -118,7 +118,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           l.modalidade === "envio"
             ? "Envio via Correios"
             : "Retirada presencial na loja";
-        const canReceive = cat === "aguardando";
+        // Retirada presencial: a loja confirma a retirada e o lote entra em produção; designer não sinaliza
+        const canReceive = cat === "aguardando" && l.modalidade === "envio";
         const canCancel =
           l.status !== STATUS_LOTE.FINALIZADO &&
           l.status !== STATUS_LOTE.INTERROMPIDO;
@@ -164,7 +165,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                   <span><strong>${escapeHtml(modalidade)}</strong></span>
                 </p>
                 ${
-                  canReceive
+                  cat === "aguardando"
                     ? `<span class="lote__deadline ${prazoInfo.status !== "no_prazo" ? "is-urgent" : ""}">Prazo (10 dias úteis): até ${escapeHtml(prazoFormatado)}</span>`
                     : ""
                 }
@@ -175,7 +176,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ${
                   canReceive
                     ? '<button type="button" class="btn-pill" data-action="receive">Sinalizar recebido</button>'
-                    : ""
+                    : cat === "aguardando"
+                      ? '<span class="lote__hint">A loja confirma o recebimento na retirada</span>'
+                      : ""
                 }
                 ${
                   cat === "recebido"
