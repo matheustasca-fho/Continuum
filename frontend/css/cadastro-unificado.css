@@ -661,7 +661,8 @@
   gap: 0.6rem;
 }
 
-.c-done-view[hidden] {
+.c-done-view[hidden],
+.btn[hidden] {
   display: none !important;
 }
 

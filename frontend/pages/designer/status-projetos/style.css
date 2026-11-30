@@ -79,7 +79,7 @@ button:focus-visible {
 }
 .status-page__subtitle {
   margin: 16px 0 0;
-  color: #5c6572;
+  color: var(--color-muted-text);
   font: 12px var(--detail);
   letter-spacing: 0.05em;
 }
@@ -108,14 +108,14 @@ button:focus-visible {
 .project-summary__label,
 .lot-tracking__label {
   margin: 0;
-  color: #8b929c;
+  color: var(--color-muted-text);
   font: 700 11px var(--detail);
   letter-spacing: 0.07em;
 }
 .project-summary__copy {
   max-width: 570px;
   margin: 18px 0 30px;
-  color: #5b6572;
+  color: var(--color-muted-text);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -130,7 +130,7 @@ button:focus-visible {
   border-top: 1px solid var(--line);
 }
 .project-summary__data dt {
-  color: #9299a3;
+  color: var(--color-muted-text);
   font: 10px var(--detail);
   letter-spacing: 0.06em;
 }
@@ -174,7 +174,7 @@ button:focus-visible {
   bottom: 7px;
   left: 5px;
   width: 1px;
-  background: #d7dce1;
+  background: var(--color-sand-deep);
 }
 .lot-tracking__step {
   position: relative;
@@ -191,11 +191,11 @@ button:focus-visible {
   margin-top: 3px;
   border: 3px solid var(--white);
   border-radius: 50%;
-  background: #d7dce1;
+  background: var(--color-sand-deep);
   box-shadow: 0 0 0 1px #d7dce1;
 }
 .lot-tracking__step--complete {
-  color: #53616a;
+  color: var(--color-muted-text);
 }
 .lot-tracking__step--complete .lot-tracking__dot {
   background: #31543f;
@@ -391,7 +391,7 @@ button:focus-visible {
   width: min(100%, 460px);
   padding: 38px 36px 28px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-white);
   box-shadow: 0 24px 70px rgba(29, 35, 45, 0.24);
   text-align: center;
   transform: translateY(12px) scale(0.97);
@@ -406,14 +406,14 @@ button:focus-visible {
 }
 .consent-dialog__panel h2 {
   margin: 20px 0 12px;
-  color: #52565b;
+  color: var(--color-muted-text);
   font-size: 22px;
   font-weight: 600;
 }
 .consent-dialog__panel p {
   min-height: 56px;
   margin: 0;
-  color: #6e7276;
+  color: var(--color-muted-text);
   font-size: 14px;
   line-height: 1.55;
 }
@@ -424,7 +424,7 @@ button:focus-visible {
   margin-top: 28px;
   padding: 6px;
   border-radius: 6px;
-  background: #f2f1eb;
+  background: var(--color-sand-lighter);
 }
 .consent-dialog__actions button {
   min-height: 44px;
@@ -448,10 +448,10 @@ button:focus-visible {
 }
 .consent-dialog__cancel {
   background: transparent;
-  color: #777;
+  color: var(--color-muted-text);
 }
 .consent-dialog__cancel:hover {
-  background: #e8e7e0;
+  background: var(--color-sand-deep);
   color: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -463,4 +463,12 @@ button:focus-visible {
 }
 .page-transition {
   display: none !important;
+}
+
+/* ==========================================================
+   MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+   ========================================================== */
+:root[data-theme="dark"] .status-page__header {
+  background: linear-gradient(135deg, var(--color-white), var(--color-primary-light));
+  border-color: var(--color-border);
 }

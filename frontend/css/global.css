@@ -31,6 +31,10 @@
   --color-border: #e2e8f0;
   --color-border-dark: #2d2d2d;
 
+  /* Skeleton (shimmer) */
+  --skeleton-base: #e2e8f0;
+  --skeleton-shine: #f7fafc;
+
   /* Estados e Feedbacks */
   --color-error: #d32f2f;
   --color-error-bg: #fdeded;
@@ -919,7 +923,7 @@ h2,
 
 /* Skeleton Loading */
 .skeleton {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f7fafc 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
   background-size: 200% 100%;
   animation: skeletonShimmer 1.5s infinite;
   border-radius: 4px;
@@ -941,7 +945,7 @@ main[data-skeleton]:not([data-skeleton="done"]) {
 main[data-skeleton]:not([data-skeleton="done"])
   :is(h1, h2, h3, h4, p, span, strong, small, dt, dd, td, th, li, label, .counter, input, select, textarea, button) {
   color: transparent !important;
-  background: linear-gradient(90deg, #e2e8f0 25%, #f7fafc 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
   background-size: 200% 100%;
   animation: skeletonShimmer 1.5s infinite;
   border-radius: 4px;
@@ -1016,11 +1020,12 @@ main[data-skeleton]:not([data-skeleton="done"]) ::placeholder {
 }
 
 .continuum-btn-spinner__track {
-  stroke: rgba(245, 242, 235, 0.28);
+  stroke: currentColor;
+  opacity: 0.28;
 }
 
 .continuum-btn-spinner__arc {
-  stroke: var(--color-sand-offwhite, #f5f2eb);
+  stroke: currentColor;
   stroke-linecap: round;
   stroke-dasharray: 44 100;
   animation: continuumDashBtn 1.35s ease-in-out infinite;
@@ -1137,6 +1142,15 @@ main[data-skeleton]:not([data-skeleton="done"]) ::placeholder {
   stroke-dasharray: 220 220;
   animation: none;
   stroke: var(--color-primary, #782736);
+}
+
+.continuum-loader-ring__core:empty {
+  display: none;
+}
+
+.continuum-loader-overlay.is-success .continuum-mobius__fita {
+  animation: none;
+  --continuum-ang: 360deg;
 }
 
 .continuum-loader-overlay.is-success .continuum-loader-ring__core {

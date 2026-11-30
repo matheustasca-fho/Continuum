@@ -1,0 +1,120 @@
+/* ==========================================================================
+   CONTINUUM — tema escuro e seletor de tema (usado com js/shared/theme.js)
+   Ativo quando <html data-theme="dark">.
+   ========================================================================== */
+
+/* Seletor sol/lua (button[data-theme-switch]); cores herdam do contexto via currentColor */
+.theme-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.12);
+  color: inherit;
+  cursor: pointer;
+}
+.theme-switch svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 16px;
+  height: 16px;
+}
+.theme-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: calc(100% - 6px);
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.25;
+  transition: transform 0.2s ease;
+}
+.theme-switch[aria-checked="true"] .theme-switch__knob {
+  transform: translateX(26px);
+}
+.theme-switch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+/* Modo escuro: redefine os tokens (vence o :root por especificidade) */
+:root[data-theme="dark"] {
+  --color-primary: #c25a6c;
+  --color-primary-hover: #d77182;
+  --color-primary-light: #3a2026;
+  --color-sand-offwhite: #16181d;
+  --color-sand-deep: #1f2228;
+  --color-sand-lighter: #1b1e23;
+  --color-white: #23262d;
+  --color-charcoal-text: #e6e8ec;
+  --color-muted-text: #a0a8b5;
+  --color-border: #363a43;
+  --color-border-dark: #c8ccd4;
+  --color-error-bg: #3b1f1f;
+  --color-success-bg: #1d3320;
+  --color-warning-bg: #3a2c17;
+  --skeleton-base: #2a2e36;
+  --skeleton-shine: #3a3f49;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] body {
+  background-color: var(--color-sand-offwhite);
+  color: var(--color-charcoal-text);
+}
+/* Texto sobre fundo primário continua branco no escuro (--color-white vira cinza) */
+:root[data-theme="dark"] .btn--primary {
+  color: #fff;
+}
+
+/* Tags (clothing-tag) no modo escuro: cores fixas, sem depender dos tokens invertidos */
+:root[data-theme="dark"] .clothing-tag {
+  background-color: #2a2e36;
+  border-color: #3a3f49;
+  color: #e6e8ec;
+}
+:root[data-theme="dark"] .clothing-tag--dark,
+:root[data-theme="dark"] .clothing-tag--dark::before {
+  background-color: #782736;
+  border-color: #4a1520;
+}
+:root[data-theme="dark"] .clothing-tag--dark .clothing-tag__title {
+  color: #fdf2f4;
+}
+:root[data-theme="dark"] .clothing-tag__subtitle {
+  color: #e6e8ec;
+}
+:root[data-theme="dark"] .clothing-tag__hole {
+  background-color: #16181d;
+}
+
+/* Campos sem fundo próprio herdam o branco do navegador: força o fundo do tema */
+:root[data-theme="dark"] :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"], :disabled), select:not(:disabled), textarea:not(:disabled)) {
+  background-color: var(--color-white);
+  color: var(--color-charcoal-text);
+  border-color: var(--color-border);
+}
+
+/* Loaders no modo escuro */
+:root[data-theme="dark"] .continuum-tela-loading {
+  background: rgba(22, 24, 29, 0.78);
+}
+/* multiply escurece o logo sobre fundo escuro; o PNG já é transparente */
+:root[data-theme="dark"] .continuum-mobius img {
+  mix-blend-mode: normal;
+}
+:root[data-theme="dark"] .continuum-loader-overlay {
+  background: radial-gradient(circle, rgba(58, 32, 38, 0.95) 0%, rgba(22, 24, 29, 0.95) 70%);
+}
+:root[data-theme="dark"] .continuum-loader-ring__bg {
+  stroke: var(--color-border);
+}
+:root[data-theme="dark"] .continuum-loader__bar {
+  background: var(--color-border);
+}

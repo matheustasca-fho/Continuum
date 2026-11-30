@@ -416,7 +416,11 @@ import { runWithDynamicLoading } from "../../../js/shared/loader.js";
       `<time class="card-lote__date">${escapeHtml(getLotDate(lot))}</time></div>` +
       `<p class="card-lote__meta">${escapeHtml(metaLine)}</p>` +
       `<p class="card-lote__desc">${escapeHtml(lot.desc || lot.briefing?.ideiaMarca || "Lote disponível para criação autoral.")}</p>` +
-      `<div class="card-lote__footer"><span class="${statusBadgeClass(lot.status)}">${escapeHtml(lot.status)}</span></div></div>`
+      `<div class="card-lote__footer"><span class="${statusBadgeClass(lot.status)}">${escapeHtml(lot.status)}</span>` +
+      (lot.status === "RESERVADO"
+        ? '<button type="button" class="card-lote__entrega" data-action="entrega">Entregar ao designer</button>'
+        : "") +
+      `</div></div>`
     );
   };
 
@@ -426,6 +430,10 @@ import { runWithDynamicLoading } from "../../../js/shared/loader.js";
     card.dataset.id = lot.id;
     card.innerHTML = lotCardMarkup(lot);
     card.addEventListener("click", (event) => {
+      if (event.target.closest('[data-action="entrega"]')) {
+        openEntregaModal(lot);
+        return;
+      }
       if (event.target.closest('[data-action="upload-image"]')) {
         if (!api.podeExecutar("ALTERAR_IMAGEM_LOTE")) return;
         lotAwaitingImage = lot.id;
@@ -437,6 +445,77 @@ import { runWithDynamicLoading } from "../../../js/shared/loader.js";
     });
     return card;
   };
+
+  /* ==========================================================
+     ENTREGA DO LOTE AO DESIGNER (retirada na loja ou envio)
+     ========================================================== */
+  const entregaModal = byId("entregaModal");
+  const entregaForm = byId("entregaForm");
+  const entregaRastreioGroup = byId("entregaRastreioGroup");
+  const entregaRastreio = byId("entregaRastreio");
+  const entregaData = byId("entregaData");
+  const entregaDataLabel = byId("entregaDataLabel");
+  const entregaErro = byId("entregaErro");
+  let loteEmEntrega = null;
+
+  const tipoEntrega = () => entregaForm.querySelector('input[name="entregaTipo"]:checked')?.value || "";
+  const atualizarCamposEntrega = () => {
+    const envio = tipoEntrega() === "ENVIO";
+    entregaRastreioGroup.hidden = !envio;
+    entregaDataLabel.textContent = envio ? "Data do envio" : "Data da retirada";
+  };
+  const fecharEntrega = () => {
+    entregaModal.classList.remove("active");
+    loteEmEntrega = null;
+  };
+
+  function openEntregaModal(lot) {
+    loteEmEntrega = lot;
+    entregaForm.reset();
+    entregaErro.textContent = "";
+    entregaData.value = new Date().toISOString().slice(0, 10);
+    // pré-seleciona a modalidade que o designer escolheu na reserva
+    const escolhida = lot.tipoLogistica === "ENVIO" ? "ENVIO" : "RETIRADA";
+    entregaForm.querySelector(`input[name="entregaTipo"][value="${escolhida}"]`).checked = true;
+    byId("entregaResumo").textContent =
+      `Lote ${getLotCode(lot)} · reservado pelo designer ${lot.designerId || "—"}` +
+      (lot.tipoLogistica ? ` · modalidade escolhida: ${lot.tipoLogistica === "ENVIO" ? "envio" : "retirada"}` : "");
+    atualizarCamposEntrega();
+    entregaModal.classList.add("active");
+  }
+
+  entregaForm.addEventListener("change", atualizarCamposEntrega);
+  byId("entregaClose").addEventListener("click", fecharEntrega);
+  byId("entregaCancel").addEventListener("click", fecharEntrega);
+  entregaForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!loteEmEntrega) return;
+    const envio = tipoEntrega() === "ENVIO";
+    const codigo = entregaRastreio.value.trim();
+    if (envio && !codigo) {
+      entregaErro.textContent = "Informe o código de rastreio.";
+      entregaRastreio.focus();
+      return;
+    }
+    const btn = byId("entregaAccept");
+    btn.disabled = true;
+    try {
+      const atualizado = envio
+        ? await api.registrarEnvioLote(loteEmEntrega.id, codigo, entregaData.value)
+        : await api.confirmarRetiradaLote(loteEmEntrega.id, { dataRetirada: entregaData.value });
+      const alvo = findLotById(loteEmEntrega.id);
+      if (alvo) {
+        alvo.status = atualizado?.status || alvo.status;
+        alvo.tipoLogistica = envio ? "ENVIO" : "RETIRADA";
+      }
+      fecharEntrega();
+      renderLots();
+    } catch (err) {
+      entregaErro.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   function renderLots() {
     lotsGrid.innerHTML = "";
@@ -947,6 +1026,8 @@ import { runWithDynamicLoading } from "../../../js/shared/loader.js";
         quantidadePecas: l.quantidadePecas ?? 0,
         briefing: l.briefing || {},
         doacoesVinculadas: l.doacoesVinculadas || [],
+        tipoLogistica: l.tipoLogistica || "",
+        designerId: l.designerId || "",
       }));
 
       const canCreate = api.podeExecutar("CADASTRAR_LOTE");

@@ -147,7 +147,13 @@ class Lotes {
         [$empresaId, $empresasMap, $empresaDefault] = self::resolverDono($meta, $empresasMap);
         $empresa = $empresasMap[$empresaId] ?? Empresas::obterPorId($empresaId) ?? $empresaDefault;
 
-        $statusStr = self::codigoBancoParaStatus($cdStatus, $meta['status'] ?? null);
+        // O JSON só refina o status (ex.: EM TRANSPORTE) quando concorda com o Oracle; se o estado
+        // se perdeu ou divergiu, vale o banco (senão um lote reservado aparecia DISPONÍVEL na vitrine).
+        $metaStatus = $meta['status'] ?? null;
+        if ($metaStatus !== null && self::statusParaCodigoBanco($metaStatus) !== $cdStatus) {
+            $metaStatus = null;
+        }
+        $statusStr = self::codigoBancoParaStatus($cdStatus, $metaStatus);
         $codigo    = $meta['codigo'] ?? ('L' . str_pad((string)$cdLote, 3, '0', STR_PAD_LEFT) . date('dmY'));
         $titulo    = $meta['titulo'] ?? $dsItens;
         $briefing  = array_merge([
@@ -866,6 +872,10 @@ class Lotes {
             ]);
             Auth::saveState($state);
 
+            // R2 M3: a reserva já abre o projeto do designer para este lote
+            require_once __DIR__ . '/Projetos.php';
+            Projetos::garantirProjetoParaLote((int)$cdLote, $docDesigner, (string)$lote['titulo'], (string)$lote['descricao'], 'RESERVADO');
+
             Notificacoes::registrar(
                 'RESERVA_CRIADA',
                 'empresa',
@@ -908,7 +918,8 @@ class Lotes {
 
         self::registrarRastreamento($cdLote, 2, 'Retirada presencial na loja confirmada pela empresa ' . ($lote['nomeEmpresa'] ?? '') . '.');
 
-        return self::obterPorCodigoOuId($cdLote);
+        // Na retirada o material sai da loja nas mãos do designer: a confirmação da loja já é o recebimento
+        return self::confirmarRecebimento((string)$cdLote, null, true);
     }
 
     /**
@@ -960,7 +971,7 @@ class Lotes {
     /**
      * BE-09.3, BE-09.4, BE-09.5: Como confeccionista, confirma o recebimento do lote
      */
-    public static function confirmarRecebimento(string $loteIdParam, ?string $designerAutenticadoDoc = null): array {
+    public static function confirmarRecebimento(string $loteIdParam, ?string $designerAutenticadoDoc = null, bool $viaRetiradaNaLoja = false): array {
         require_once __DIR__ . '/Designers.php';
         require_once __DIR__ . '/Projetos.php';
 
@@ -969,10 +980,23 @@ class Lotes {
             throw new RuntimeException('Lote não encontrado.');
         }
 
+        // Clique duplo ou lote interrompido não podem voltar para EM PRODUÇÃO nem zerar o prazo
+        if (!in_array($lote['status'], ['RESERVADO', 'EM TRANSPORTE PARA O DESIGNER', 'EM TRANSPORTE'], true)) {
+            throw new InvalidArgumentException('O recebimento só pode ser confirmado para lotes reservados ou em transporte.');
+        }
+
         $cdLote = (int)$lote['cdLote'];
         $state  = Auth::getState();
         $meta   = $state['lotesMeta'][(string)$cdLote] ?? [];
         $donoReserva = Designers::extrairDocumento((string)($meta['designerId'] ?? ''));
+        if ($donoReserva === '') {
+            throw new InvalidArgumentException('Este lote não possui uma reserva de confeccionista.');
+        }
+
+        // Designer só sinaliza recebimento de lote enviado; retirada presencial é confirmada pela loja
+        if (!$viaRetiradaNaLoja && strtoupper((string)($meta['tipoLogistica'] ?? '')) !== 'ENVIO') {
+            throw new InvalidArgumentException('Lote de retirada presencial: o recebimento é confirmado pela loja no momento da retirada.');
+        }
 
         // Regra BE-09.5: Apenas o confeccionista dono da reserva pode confirmar o recebimento
         if ($designerAutenticadoDoc !== null && $designerAutenticadoDoc !== '' && $donoReserva !== '') {
@@ -1000,9 +1024,6 @@ class Lotes {
         @oci_execute($stmt, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($stmt);
 
-        if ($donoReserva === '') {
-            throw new InvalidArgumentException('Este lote não possui uma reserva de confeccionista.');
-        }
         $docDesigner = $donoReserva;
         $recebidoEm  = date('c');
         $prazoProducaoIso = Auth::adicionarDiasUteis($recebidoEm, 10)->format('Y-m-d');
@@ -1017,7 +1038,7 @@ class Lotes {
         $nomeDesigner = Designers::obterPorId($docDesigner, false)['nome'] ?? 'confeccionista';
         self::registrarRastreamento($cdLote, $cdStatus, "Recebimento confirmado por {$nomeDesigner}. Lote em produção.");
 
-        Projetos::garantirProjetoParaLote($cdLote, $docDesigner, $lote['titulo'], $lote['descricao']);
+        Projetos::garantirProjetoParaLote($cdLote, $docDesigner, $lote['titulo'], $lote['descricao'], 'EM PRODUÇÃO');
 
         Notificacoes::registrar(
             'RECEBIMENTO_CONFIRMADO',
@@ -1053,6 +1074,11 @@ class Lotes {
             $dataLimite  = $meta['dataLimite'] ?? null;
             $reservadoEm = $meta['reservadoEm'] ?? null;
 
+            // Material já está com o designer: não pode voltar para a vitrine
+            if (!empty($meta['entregaRegistrada']) || !empty($meta['retiradaConfirmadaEm'])) {
+                continue;
+            }
+
             $vencido = false;
             if ($dataLimite && $dataLimite < $hojeYmd) {
                 $vencido = true;
@@ -1064,15 +1090,19 @@ class Lotes {
                 continue;
             }
 
-            $docAntigo = $meta['designerId'] ?? '';
+            $docAntigo = (string)($meta['designerId'] ?? '');
 
             // Devolve o lote para DISPONÍVEL (STATUS_LOTE = 3)
             $cdStatus = 3;
-            $stmt = oci_parse($conn, "UPDATE LOTES SET STATUS_LOTE = :st WHERE CD_LOTE = :cd");
+            $stmt = oci_parse($conn, "UPDATE LOTES SET STATUS_LOTE = :st WHERE CD_LOTE = :cd AND STATUS_LOTE = 2");
             oci_bind_by_name($stmt, ':st', $cdStatus);
             oci_bind_by_name($stmt, ':cd', $cdLote);
             @oci_execute($stmt, OCI_COMMIT_ON_SUCCESS);
+            $alterou = oci_num_rows($stmt) > 0;
             oci_free_statement($stmt);
+            if (!$alterou) {
+                continue;
+            }
 
             $meta['status']               = 'DISPONÍVEL';
             $meta['designerId']           = null;
@@ -1084,6 +1114,10 @@ class Lotes {
             $state['lotesMeta'][(string)$cdLote] = $meta;
 
             self::registrarRastreamento($cdLote, $cdStatus, "Reserva expirada automaticamente por prazo vencido. Lote retornado à vitrine.");
+            if ($docAntigo !== '') {
+                require_once __DIR__ . '/Projetos.php';
+                Projetos::encerrarProjetoDaReserva($cdLote, $docAntigo, 'CANCELADO');
+            }
 
             if ($docAntigo !== '') {
                 Notificacoes::registrar(
@@ -1235,6 +1269,10 @@ class Lotes {
         }
         $state['designersMeta'][$docDesigner] = $dMeta;
         Auth::saveState($state);
+        if (!$jaRecebido) {
+            require_once __DIR__ . '/Projetos.php';
+            Projetos::encerrarProjetoDaReserva($cdLote, $docDesigner, 'CANCELADO');
+        }
 
         self::registrarRastreamento($cdLote, $cdStatus, "Cancelamento ({$momento}): {$motivo} — {$texto}. Novo status: {$novoStatusLote}.");
 

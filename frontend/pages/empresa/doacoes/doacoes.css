@@ -16,8 +16,8 @@
   border: 1px solid rgba(120, 39, 54, 0.12);
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.88),
-    rgba(253, 242, 244, 0.58)
+    var(--color-white),
+    var(--color-primary-light)
   );
   box-shadow: 0 12px 30px rgba(45, 55, 72, 0.05);
 }
@@ -303,9 +303,9 @@
 .doacao-field textarea {
   width: 100%;
   padding: 0.7rem 0.88rem;
-  border: 1px solid #d6dbe2;
+  border: 1px solid var(--color-border);
   border-radius: 9px;
-  background: #fcfcfa;
+  background: var(--color-sand-lighter);
   font-family: var(--font-body);
   font-size: 0.87rem;
   color: var(--color-charcoal-text);
@@ -355,9 +355,10 @@
 .doacoes-search input {
   width: 100%;
   padding: 0.58rem 0.9rem;
-  border: 1px solid #d7dce3;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: #faf9f6;
+  background: var(--color-sand-lighter);
+  color: var(--color-charcoal-text);
   font-family: var(--font-body);
   font-size: 0.83rem;
   outline: none;
@@ -376,7 +377,7 @@
 
 .filter-btn {
   padding: 0.42rem 0.8rem;
-  border: 1px solid #dfe3e8;
+  border: 1px solid var(--color-border);
   background: var(--color-white);
   border-radius: 999px;
   cursor: pointer;
@@ -395,7 +396,7 @@
 
 .filter-btn.active {
   background: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
   border-color: var(--color-primary);
 }
 
@@ -424,7 +425,7 @@
 
 .doacao-table td {
   padding: 0.85rem 0.6rem;
-  border-bottom: 1px solid #eef0f3;
+  border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
 }
 
@@ -526,4 +527,12 @@
 }
 .cupom-resgate__result.is-ok {
   color: #1f4d2e;
+}
+
+/* Modo escuro: cores fixas que não seguem os tokens */
+:root[data-theme="dark"] .badge-aguardando {
+  color: #ffb26b;
+}
+:root[data-theme="dark"] .cupom-resgate__result.is-ok {
+  color: #7fd18b;
 }

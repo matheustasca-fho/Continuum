@@ -56,12 +56,12 @@ class Designers {
             }
         }
 
-        $favoritos = $state['favoritos'][$digits] ?? [];
 
         // Verifica se existe lote reservado ativo para este designer
         $reservaAtiva = null;
         foreach (($state['lotesMeta'] ?? []) as $cdLote => $lMeta) {
-            if (($lMeta['designerId'] ?? '') === $digits && ($lMeta['status'] ?? '') === 'RESERVADO') {
+            if (($lMeta['designerId'] ?? '') === $digits
+                && in_array($lMeta['status'] ?? '', ['RESERVADO', 'EM TRANSPORTE PARA O DESIGNER', 'EM TRANSPORTE'], true)) {
                 $reservaAtiva = (string)$cdLote;
                 break;
             }
@@ -73,13 +73,8 @@ class Designers {
 
         $cepVal = trim($row['CEP'] ?? '');
         $ufBanco = $row['UF'] ?? '';
-        if ($cepVal === '20040002') {
-            $ufEfetiva = 'RJ';
-            $cidadeEfetiva = 'Rio de Janeiro';
-        } else {
-            $ufEfetiva = $meta['uf'] ?? ($ufBanco ?: 'SP');
-            $cidadeEfetiva = $meta['cidade'] ?? ($row['CIDADE'] ?: 'São Paulo');
-        }
+        $ufEfetiva = $meta['uf'] ?? ($ufBanco ?: 'SP');
+        $cidadeEfetiva = $meta['cidade'] ?? ($row['CIDADE'] ?: 'São Paulo');
 
         $payload = [
             'id'                         => $digits ?: $doc,
@@ -113,7 +108,6 @@ class Designers {
             'consentimentoUsoImagem'     => (bool)($meta['consentimentoUsoImagem'] ?? (((int)($row['CONSENTIMENTO_PERFIL_PUBLICO'] ?? 0)) === 1)),
             'maioridadeConfirmada'       => true,
             'reservaAtiva'               => $reservaAtiva,
-            'favoritos'                  => array_values(array_map('strval', $favoritos)),
         ];
 
         // Regra BE-19.6 e BE-19.7: O designer NUNCA vê a própria nota interna ou marca de restrição; apenas a empresa vê!
@@ -232,8 +226,8 @@ class Designers {
             throw new RuntimeException('Já existe cadastro com este e-mail ou documento.');
         }
 
-        $ufIn     = strtoupper(trim((string)($dados['uf'] ?? ($cepDigits === '20040002' ? 'RJ' : 'SP'))));
-        $cidadeIn = trim((string)($dados['cidade'] ?? ($cepDigits === '20040002' ? 'Rio de Janeiro' : 'São Paulo')));
+        $ufIn     = strtoupper(trim((string)($dados['uf'] ?? 'SP')));
+        $cidadeIn = trim((string)($dados['cidade'] ?? 'São Paulo'));
         $cep = Enderecos::garantirCep(
             $cepDigits,
             (string)($dados['logradouro'] ?? ''),
@@ -436,29 +430,5 @@ class Designers {
         }
 
         return $atualizado;
-    }
-
-    public static function alternarFavorito(string $loteId): array {
-        $designer = self::obterAtual(false);
-        $doc = $designer['documento'] ?? '';
-        if ($doc === '') {
-            throw new InvalidArgumentException('Confeccionista não identificado.');
-        }
-        $loteIdStr = trim($loteId);
-
-        $state = Auth::getState();
-        $favs = array_values(array_map('strval', $state['favoritos'][$doc] ?? []));
-        $idx = array_search($loteIdStr, $favs, true);
-
-        if ($idx !== false) {
-            array_splice($favs, $idx, 1);
-        } else {
-            $favs[] = $loteIdStr;
-        }
-
-        $state['favoritos'][$doc] = $favs;
-        Auth::saveState($state);
-
-        return $favs;
     }
 }

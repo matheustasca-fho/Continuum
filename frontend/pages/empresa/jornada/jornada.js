@@ -490,16 +490,6 @@ document.addEventListener("DOMContentLoaded", () => {
             },
             { bandeiraCartao: bandeira, ultimos4Digitos: number.slice(-4) },
           );
-          try {
-            sessionStorage.setItem(
-              "continuum_sessao",
-              JSON.stringify({
-                perfil: "empresa",
-                nome: $("adminNome").value.trim(),
-                perfilEmpresa: "DIRETOR",
-              }),
-            );
-          } catch {}
         },
       });
       show(5);

@@ -593,7 +593,7 @@ body::before {
   height: 32px;
   border-radius: var(--radius-full);
   background-color: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
   border: 2px solid var(--color-white);
   display: flex;
   align-items: center;
@@ -673,7 +673,7 @@ body::before {
 
 .form-input:hover,
 .form-textarea:hover {
-  border-color: #cbd5e0;
+  border-color: var(--color-border);
 }
 
 .form-input:focus,
@@ -684,7 +684,7 @@ body::before {
 }
 
 .form-input:disabled {
-  background-color: #eeebe4;
+  background-color: var(--color-sand-deep);
   color: var(--color-muted-text);
   cursor: not-allowed;
   border-style: dashed;
@@ -872,13 +872,13 @@ body::before {
   width: 14px;
   height: 14px;
   display: none;
-  color: var(--color-white);
+  color: #fff;
 }
 
 .tag-chip__input:checked + .tag-chip__label {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
   border-style: dashed;
   transform: translateY(-1px);
   box-shadow: 0 3px 10px rgba(120, 39, 54, 0.2);
@@ -931,7 +931,7 @@ body::before {
 
 .btn--primary {
   background-color: var(--color-primary);
-  color: var(--color-white);
+  color: #fff;
 }
 
 .btn--primary:hover {
@@ -1007,8 +1007,8 @@ body::before {
   bottom: 32px;
   right: 32px;
   padding: 14px 24px;
-  background-color: var(--color-charcoal-text);
-  color: var(--color-white);
+  background-color: #2d3748;
+  color: #fff;
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 500;
@@ -1210,7 +1210,7 @@ body::before {
   background-color: var(--color-primary);
   border-radius: var(--radius-lg);
   padding: var(--space-2xl);
-  color: var(--color-white);
+  color: #fff;
   position: relative;
   overflow: hidden;
   display: flex;
@@ -1379,7 +1379,7 @@ body::before {
   display: inline-block;
   font-family: var(--font-detail);
   font-size: 10px;
-  color: var(--color-white);
+  color: #fff;
   background-color: var(--color-primary);
   padding: 2px 6px;
   border-radius: 4px;
@@ -1513,7 +1513,7 @@ body::before {
 .dash-card--textured.dash-card--textured {
   position: relative;
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--color-white);
 }
 
 .dash-card__texture--listrado.dash-card__texture--listrado {
@@ -1654,4 +1654,19 @@ body::before {
   .header-tag-container {
     display: none;
   }
+}
+
+/* ==========================================================
+   MODO ESCURO (data-theme="dark" vem do js/shared/theme.js)
+   ========================================================== */
+/* Fita métrica no rodapé do card: traços claros sobre faixa escura */
+:root[data-theme="dark"] .profile-card {
+  background-image:
+    repeating-linear-gradient(to right, #c8ccd4 0, #c8ccd4 1px, transparent 1px, transparent 9px),
+    repeating-linear-gradient(to right, transparent 0, transparent 4px, #c8ccd4 4px, #c8ccd4 5px, transparent 5px, transparent 10px),
+    repeating-linear-gradient(to right, #c8ccd4 0, #c8ccd4 2px, transparent 2px, transparent 50px),
+    linear-gradient(to bottom, var(--color-border) 0%, var(--color-border) 1px, var(--color-sand-deep) 1px, var(--color-sand-deep) 100%);
+}
+:root[data-theme="dark"] .avatar__edit {
+  border-color: var(--color-sand-offwhite);
 }

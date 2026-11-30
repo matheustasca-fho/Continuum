@@ -19,13 +19,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     formFields.style.cssText = "display:flex;flex-direction:column;gap:0.6rem;margin:0.75rem 0;text-align:left;";
     formFields.innerHTML = `
       <label style="font-size:0.85rem;font-weight:600;">Nome da Peça *
-        <input id="pecaTitulo" type="text" required placeholder="Ex: Jaqueta Patchwork Autoral" style="width:100%;padding:0.45rem;margin-top:0.2rem;border:1px solid #ccc;border-radius:6px;" />
+        <input id="pecaTitulo" type="text" required placeholder="Ex: Jaqueta Patchwork Autoral" style="width:100%;padding:0.45rem;margin-top:0.2rem;border:1px solid var(--color-border);border-radius:6px;" />
       </label>
       <label style="font-size:0.85rem;font-weight:600;">Processo Criativo *
-        <textarea id="pecaProcessoCriativo" rows="3" required placeholder="Relate como os materiais foram transformados..." style="width:100%;padding:0.45rem;margin-top:0.2rem;border:1px solid #ccc;border-radius:6px;"></textarea>
+        <textarea id="pecaProcessoCriativo" rows="3" required placeholder="Relate como os materiais foram transformados..." style="width:100%;padding:0.45rem;margin-top:0.2rem;border:1px solid var(--color-border);border-radius:6px;"></textarea>
       </label>
       <label style="font-size:0.85rem;font-weight:600;">Quantidade Produzida *
-        <input id="pecaQuantidade" type="number" min="1" value="1" required style="width:100%;padding:0.45rem;margin-top:0.2rem;border:1px solid #ccc;border-radius:6px;" />
+        <input id="pecaQuantidade" type="number" min="1" value="1" required style="width:100%;padding:0.45rem;margin-top:0.2rem;border:1px solid var(--color-border);border-radius:6px;" />
       </label>
       <label style="font-size:0.85rem;font-weight:600;">Foto da Peça (JPG/PNG até 2MB)
         <input id="pecaFotoInput" type="file" accept="image/jpeg,image/png" style="width:100%;margin-top:0.2rem;" />

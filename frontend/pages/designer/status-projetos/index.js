@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     wrap.style.cssText = "margin:0.75rem 0;text-align:left;";
     wrap.innerHTML = `
       <label style="font-size:0.85rem;font-weight:600;display:block;">Relato do Processo Criativo *
-        <textarea id="statusProcessoCriativo" rows="3" required placeholder="Descreva as técnicas e transformações aplicadas na peça..." style="width:100%;padding:0.5rem;margin-top:0.25rem;border:1px solid #ccc;border-radius:6px;"></textarea>
+        <textarea id="statusProcessoCriativo" rows="3" required placeholder="Descreva as técnicas e transformações aplicadas na peça..." style="width:100%;padding:0.5rem;margin-top:0.25rem;border:1px solid var(--color-border);border-radius:6px;"></textarea>
       </label>
     `;
     confirm?.parentElement?.before(wrap);

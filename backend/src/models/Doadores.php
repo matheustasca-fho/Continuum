@@ -440,14 +440,9 @@ class Doadores {
 
                     if (!isset($cuponsGeradosCiclo[$chaveCiclo])) {
                         // Verifica ou cria registro na tabela DESCONTO + DOADOR_DESCONTO se o doador já tiver conta
-                        $idDesconto = null;
-                        if ($doadorCadastrado) {
-                            $idDesconto = self::materializarCupomNoBanco($cpf, $cnpj, $pctLoja, $diasLoja);
-                        } else {
-                            $idDesconto = 900 + count($cuponsGeradosCiclo) + 1;
-                        }
-
-                        $codigoCupom = 'CONT-' . str_pad((string)$idDesconto, 6, '0', STR_PAD_LEFT);
+                        // Todo cupom vai para DESCONTO; DOADOR_DESCONTO só quando o doador já tem conta (FK em DOADOR)
+                        $idDesconto  = self::materializarCupomNoBanco($cpf, $cnpj, $pctLoja, $diasLoja, $chaveCiclo, $doadorCadastrado);
+                        $codigoCupom = self::codigoCupom($idDesconto);
                         $cuponsGeradosCiclo[$chaveCiclo] = [
                             'id'               => 'CUP-' . $idDesconto,
                             'idDesconto'       => $idDesconto,
@@ -475,11 +470,7 @@ class Doadores {
                         );
                     } elseif ($doadorCadastrado && empty($cuponsGeradosCiclo[$chaveCiclo]['materializadoBd'])) {
                         // Doador acabou de se cadastrar (BE-20.6): grava o cupom pendente nas tabelas DESCONTO e DOADOR_DESCONTO
-                        $cup = $cuponsGeradosCiclo[$chaveCiclo];
-                        $idDesconto = self::materializarCupomNoBanco($cpf, $cnpj, (float)$cup['percentual'], 30);
-                        $cuponsGeradosCiclo[$chaveCiclo]['id']              = 'CUP-' . $idDesconto;
-                        $cuponsGeradosCiclo[$chaveCiclo]['idDesconto']      = $idDesconto;
-                        $cuponsGeradosCiclo[$chaveCiclo]['codigo']          = 'CONT-' . str_pad((string)$idDesconto, 6, '0', STR_PAD_LEFT);
+                        self::vincularCupomAoDoador($cpf, (int)$cuponsGeradosCiclo[$chaveCiclo]['idDesconto']);
                         $cuponsGeradosCiclo[$chaveCiclo]['materializadoBd'] = true;
                     }
 
@@ -522,31 +513,64 @@ class Doadores {
         ];
     }
 
-    private static function materializarCupomNoBanco(string $cpf, string $cnpj, float $percentual, int $validadeDias): int {
+    private static function codigoCupom(int $idDesconto): string {
+        return 'CONT-' . str_pad((string)$idDesconto, 6, '0', STR_PAD_LEFT);
+    }
+
+    private static function materializarCupomNoBanco(string $cpf, string $cnpj, float $percentual, int $validadeDias, string $chaveCiclo, bool $vincularDoador): int {
         $conn = Database::getConnection();
         $stmtMax = oci_parse($conn, "SELECT NVL(MAX(ID_DESCONTO), 10) + 1 AS NEXT_ID FROM DESCONTO");
         oci_execute($stmtMax);
         $idDesconto = (int)(oci_fetch_assoc($stmtMax)['NEXT_ID'] ?? 11);
         oci_free_statement($stmtMax);
 
+        $codigo = self::codigoCupom($idDesconto);
+        $agora  = date('c');
         $insD = oci_parse($conn, "
-            INSERT INTO DESCONTO (ID_DESCONTO, PORCENTAGEM, VALIDADE_CUPOM, CNPJ_EMPRESA)
-            VALUES (:id, :pct, SYSTIMESTAMP + NUMTODSINTERVAL(:dias, 'DAY'), :cnpj)
+            INSERT INTO DESCONTO (ID_DESCONTO, PORCENTAGEM, VALIDADE_CUPOM, CNPJ_EMPRESA, CD_CUPOM, CPF_DOADOR, CHAVE_CICLO, DT_CRIACAO)
+            VALUES (:id, :pct, SYSTIMESTAMP + NUMTODSINTERVAL(:dias, 'DAY'), :cnpj, :cod, :cpf, :ciclo, :dt)
         ");
         oci_bind_by_name($insD, ':id', $idDesconto);
         oci_bind_by_name($insD, ':pct', $percentual);
         oci_bind_by_name($insD, ':dias', $validadeDias);
         oci_bind_by_name($insD, ':cnpj', $cnpj);
-        @oci_execute($insD, OCI_COMMIT_ON_SUCCESS);
+        oci_bind_by_name($insD, ':cod', $codigo);
+        oci_bind_by_name($insD, ':cpf', $cpf);
+        oci_bind_by_name($insD, ':ciclo', $chaveCiclo);
+        oci_bind_by_name($insD, ':dt', $agora);
+        $ok = @oci_execute($insD, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($insD);
 
-        $insDD = oci_parse($conn, "INSERT INTO DOADOR_DESCONTO (CPF, CD_DESCONTO) VALUES (:cpf, :id)");
+        if (!$ok) {
+            // UK_DESCONTO_CICLO: o ciclo já gerou cupom (requisição concorrente); reaproveita o existente
+            $sel = oci_parse($conn, "SELECT ID_DESCONTO FROM DESCONTO WHERE CHAVE_CICLO = :ciclo");
+            oci_bind_by_name($sel, ':ciclo', $chaveCiclo);
+            oci_execute($sel);
+            $existente = oci_fetch_assoc($sel);
+            oci_free_statement($sel);
+            if (!$existente) {
+                throw new RuntimeException('Erro ao gravar o cupom do ciclo de doações.');
+            }
+            return (int)$existente['ID_DESCONTO'];
+        }
+
+        if ($vincularDoador) {
+            self::vincularCupomAoDoador($cpf, $idDesconto);
+        }
+        return $idDesconto;
+    }
+
+    private static function vincularCupomAoDoador(string $cpf, int $idDesconto): void {
+        $conn = Database::getConnection();
+        $insDD = oci_parse($conn, "
+            INSERT INTO DOADOR_DESCONTO (CPF, CD_DESCONTO)
+            SELECT :cpf, :id FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM DOADOR_DESCONTO WHERE CPF = :cpf AND CD_DESCONTO = :id)
+        ");
         oci_bind_by_name($insDD, ':cpf', $cpf);
         oci_bind_by_name($insDD, ':id', $idDesconto);
         @oci_execute($insDD, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($insDD);
-
-        return $idDesconto;
     }
 
     public static function obterEstatisticas(?string $cpfParam = null): array {

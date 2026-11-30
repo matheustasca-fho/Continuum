@@ -98,7 +98,7 @@ function renderGrid() {
           <span style="font-size: 11px; color: var(--color-muted-text);">${formatarDataProjeto(p)}</span>
         </div>
         <p style="font-size: 11px; font-weight: bold; color: var(--color-primary); margin-bottom: 8px; text-transform: uppercase;">DESIGNER: ${p.designer_nome}</p>
-        <p class="proj-card__desc" style="font-size: 12px; color: #596579; margin-bottom: 16px; min-height: 36px; line-height: 1.5;">${p.ds_descricao}</p>
+        <p class="proj-card__desc" style="font-size: 12px; color: var(--color-muted-text); margin-bottom: 16px; min-height: 36px; line-height: 1.5;">${p.ds_descricao}</p>
         <div class="proj-card__footer">
           <span class="badge ${badge.class}">${badge.text}</span>
         </div>
@@ -262,7 +262,13 @@ function abrirDrawer(p) {
   let acaoEsquerda = `<button class="btn-form-cancel" style="border:none; color:var(--color-primary); background:transparent; padding:0; box-shadow:none;" onclick="window.location.href='../projeto-detalhe/index.html?id=${projIdParam}'">Acessar Histórico</button>`;
   let acaoDireita = "";
 
-  if (!api.podeExecutar("FINALIZAR_PECA_QR")) {
+  if (p.status === STATUS_LOTE.RESERVADO) {
+    // Entrega do lote ao designer: retirada na loja (já inicia a produção) ou envio com rastreio
+    acaoDireita = `
+      <button class="btn-form-cancel" id="btn-registrar-envio">Registrar envio</button>
+      <button class="btn-form-submit" id="btn-confirmar-retirada">Confirmar retirada</button>
+    `;
+  } else if (!api.podeExecutar("FINALIZAR_PECA_QR")) {
     acaoDireita = `<button class="btn-form-cancel" id="btn-cancelar-modal-form">Fechar</button>`;
   } else if (
     [
@@ -293,6 +299,37 @@ function abrirDrawer(p) {
 
   const btnCancelar = document.getElementById("btn-cancelar-modal-form");
   if (btnCancelar) btnCancelar.onclick = () => drawer.close();
+
+  const recarregar = async () => {
+    drawer.close();
+    projetosData = await api.listarProjetosEmpresa();
+    renderGrid();
+  };
+  const btnRetirada = document.getElementById("btn-confirmar-retirada");
+  if (btnRetirada) {
+    btnRetirada.onclick = async () => {
+      if (!confirm("Confirmar que o designer retirou o lote na loja? O projeto entra em produção.")) return;
+      try {
+        await api.confirmarRetiradaLote(p.idLote, {});
+        await recarregar();
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+  }
+  const btnEnvio = document.getElementById("btn-registrar-envio");
+  if (btnEnvio) {
+    btnEnvio.onclick = async () => {
+      const codigo = (prompt("Código de rastreio do envio:") || "").trim();
+      if (!codigo) return;
+      try {
+        await api.registrarEnvioLote(p.idLote, codigo, new Date().toISOString().slice(0, 10));
+        await recarregar();
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+  }
 }
 
 document.getElementById("btn-close-drawer").onclick = () => {

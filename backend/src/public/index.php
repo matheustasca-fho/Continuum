@@ -10,6 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+// Serializa as requisições (só trava, nenhum dado fica no disco): geração de IDs por MAX()+1 e o
+// ciclo ler-alterar-gravar do estado no Oracle (Auth::getState/saveState) não podem intercalar.
+// shortcut: trava de processo vale para 1 servidor; com vários, trocar por sequences/SELECT FOR UPDATE.
+$continuumReqLock = fopen(sys_get_temp_dir() . '/continuum_request.lock', 'c');
+if ($continuumReqLock) {
+    flock($continuumReqLock, LOCK_EX);
+}
+
 require_once __DIR__ . '/../routes/Router.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../controllers/DoadoresController.php';
@@ -54,7 +62,6 @@ $router->add('POST',  '/api/jobs/limpar-cpfs-nao-vinculados', [$doadoresControll
 // Designers / Confeccionistas
 $router->add('POST',  '/api/designers',                       [$designersController, 'registrar']);
 $router->add('GET',   '/api/designers/me',                    [$designersController, 'meuPerfil']);
-$router->add('PUT',   '/api/designers/me/favoritos/{loteId}', [$designersController, 'alternarFavorito']);
 $router->add('PATCH', '/api/designers/{id}',                  [$designersController, 'atualizarPerfil']);
 $router->add('GET',   '/api/designers/{id}/lotes',            [$designersController, 'listarMeusLotes']);
 $router->add('GET',   '/api/designers/{id}/projetos',         [$designersController, 'listarMeusProjetos']);
@@ -103,21 +110,32 @@ $router->add('PATCH', '/api/projetos/{id}/conclusao',         [$projetosControll
 $router->add('GET',   '/api/publico/pecas/{codigo}',          [$projetosController, 'obter']);
 $router->add('GET',   '/api/publico/pecas/{codigo}/qrcode',   [$projetosController, 'qrcode']);
 
-// Notificações (BE-17)
+// Notificações (BE-17) — sempre do usuário logado; nunca de terceiros.
 $router->add('GET', '/api/notificacoes', function ($params) {
-    $perfil = isset($params['perfil']) ? (string)$params['perfil'] : null;
-    $destId = isset($params['destinatarioId']) ? (string)$params['destinatarioId'] : null;
-    $tipo   = isset($params['tipo']) ? (string)$params['tipo'] : null;
-    $lista  = Notificacoes::listar($perfil, $destId, $tipo);
+    $sessao = Auth::exigirAutenticacao();
+    $lista  = Notificacoes::listarDaSessao($sessao, isset($params['tipo']) ? (string)$params['tipo'] : null);
     http_response_code(200);
     echo json_encode([
-        'status' => 'success',
-        'total'  => count($lista),
-        'data'   => $lista,
+        'status'   => 'success',
+        'total'    => count($lista),
+        'naoLidas' => count(array_filter($lista, fn($n) => empty($n['lida']))),
+        'data'     => $lista,
     ]);
 });
 
+$router->add('PATCH', '/api/notificacoes/leitura', function ($params) {
+    $sessao = Auth::exigirAutenticacao();
+    echo json_encode(['status' => 'success', 'data' => ['alteradas' => Notificacoes::marcarLidas($sessao)]]);
+});
+
+$router->add('PATCH', '/api/notificacoes/{id}/leitura', function ($params) {
+    $sessao = Auth::exigirAutenticacao();
+    $n = Notificacoes::marcarLidas($sessao, (string)($params['id'] ?? ''));
+    echo json_encode(['status' => 'success', 'data' => ['alteradas' => $n]]);
+});
+
 $router->add('POST', '/api/notificacoes', function ($data) {
+    Auth::exigirAutenticacao(['empresa']);
     $tipo   = (string)($data['tipo'] ?? 'AVISO');
     $perfil = (string)($data['destinatarioPerfil'] ?? 'empresa');
     $destId = (string)($data['destinatarioId'] ?? '');

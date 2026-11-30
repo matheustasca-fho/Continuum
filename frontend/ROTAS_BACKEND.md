@@ -66,7 +66,6 @@ Requisições GET não enviam corpo.
 | getDoadorStats                                   | GET    | /doadores/me/estatisticas         |
 | listarEmpresas                                   | GET    | /empresas                         |
 | getDesigner                                      | GET    | /designers/me                     |
-| alternarFavorito                                 | PUT    | /designers/me/favoritos/{loteId}  |
 | getEmpresaDashboardStats                         | GET    | /empresas/me/dashboard            |
 | listarDoacoesEmpresa                             | GET    | /empresas/me/doacoes              |
 | registrarDoacaoEmpresa                           | POST   | /empresas/me/doacoes              |
@@ -242,7 +241,6 @@ PATCH /lotes/{id} recebe apenas campos alterados, por exemplo:
 - POST /empresas/me/usuarios: dados do novo usuário, perfil, e-mail e senha.
 - PATCH /empresas/me/usuarios/{id}: campos alterados.
 - PATCH /empresas/me/usuarios/{id}/status: { "id": "UE-123", "ativo": false }.
-- PUT /designers/me/favoritos/{loteId}: { "loteId": "LT-123" }.
 
 ## Formato de resposta e implantação
 

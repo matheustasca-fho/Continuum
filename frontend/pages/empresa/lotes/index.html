@@ -471,6 +471,50 @@
       </div>
     </div>
 
+    <!-- MODAL DE ENTREGA DO LOTE AO DESIGNER (retirada na loja ou envio) -->
+    <div
+      class="modal-overlay"
+      id="entregaModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="entregaTitle"
+    >
+      <form class="modal-box modal-box--consent" id="entregaForm" novalidate>
+        <div class="modal-header">
+          <h2 id="entregaTitle" class="text-subtitle">Entregar lote ao designer</h2>
+          <button class="modal-close-btn" id="entregaClose" type="button" aria-label="Fechar">&times;</button>
+        </div>
+        <p class="consent-copy" id="entregaResumo"></p>
+
+        <fieldset class="entrega-opcoes">
+          <legend class="form-label">Como o material chega ao designer?</legend>
+          <label class="entrega-opcao">
+            <input type="radio" name="entregaTipo" value="RETIRADA" />
+            <span><strong>Retirada na loja</strong><small>O designer buscou o material. O projeto entra em produção.</small></span>
+          </label>
+          <label class="entrega-opcao">
+            <input type="radio" name="entregaTipo" value="ENVIO" />
+            <span><strong>Envio pelos Correios</strong><small>O designer confirma o recebimento quando chegar.</small></span>
+          </label>
+        </fieldset>
+
+        <div class="form-group" id="entregaRastreioGroup" hidden>
+          <label for="entregaRastreio" class="form-label">Código de rastreio *</label>
+          <input type="text" id="entregaRastreio" class="form-input" placeholder="Ex.: BR123456789BR" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="entregaData" class="form-label" id="entregaDataLabel">Data</label>
+          <input type="date" id="entregaData" class="form-input" />
+        </div>
+        <p class="field-hint" id="entregaErro" role="alert"></p>
+
+        <div class="modal-actions">
+          <button class="btn btn--stitched" id="entregaCancel" type="button">Cancelar</button>
+          <button class="btn btn--primary" id="entregaAccept" type="submit">Confirmar entrega</button>
+        </div>
+      </form>
+    </div>
+
     <script type="module" src="index.js"></script>
     <script src="../../../components/header/header.js"></script>
   </body>

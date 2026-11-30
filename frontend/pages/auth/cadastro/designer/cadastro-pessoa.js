@@ -69,6 +69,73 @@ document.addEventListener("DOMContentLoaded", () => {
       },
     },
   );
+  const hints = {
+    name: $("nomePessoaAjuda"),
+    doc: $("docAjuda"),
+    razao: $("razaoAjuda"),
+    email: $("emailPessoaAjuda"),
+    phone: $("telefonePessoaAjuda"),
+    pass: $("senhaPessoaAjuda"),
+    confirm: $("confirmarPessoaAjuda"),
+    cep: $("cepPessoaAjuda"),
+    street: $("logradouroAjuda"),
+  };
+
+  const setStatus = (msg) => {
+    status.textContent = msg || "";
+  };
+
+  const check = (key, msg) => {
+    const el = f[key];
+    const hint = hints[key];
+    if (!el) return true;
+    el.setCustomValidity(msg);
+    el.setAttribute("aria-invalid", String(Boolean(msg)));
+    if (hint) {
+      hint.textContent = msg;
+      hint.style.display = msg ? "block" : "none";
+    }
+    return !msg;
+  };
+
+  const filled = (key, msg) => check(key, f[key].value.trim() ? "" : msg);
+
+  const v = {
+    name: () =>
+      check(
+        "name",
+        f.name.value.trim().split(/\s+/).length >= 2 ? "" : "Informe nome e sobrenome.",
+      ),
+    doc: () =>
+      check(
+        "doc",
+        (type === "PF" ? validarCPF(f.doc.value) : validarCNPJ(f.doc.value))
+          ? ""
+          : `Informe um ${type === "PF" ? "CPF" : "CNPJ"} válido.`,
+      ),
+    razao: () => type !== "PJ" || filled("razao", "Informe a razão social."),
+    email: () =>
+      check(
+        "email",
+        f.email.value.trim() && !f.email.validity.typeMismatch ? "" : "Informe um e-mail válido.",
+      ),
+    phone: () =>
+      check("phone", onlyDigits(f.phone.value).length >= 10 ? "" : "Informe telefone com DDD."),
+    pass: () =>
+      check("pass", f.pass.value.length >= 8 ? "" : "A senha deve ter pelo menos 8 caracteres."),
+    confirm: () =>
+      check(
+        "confirm",
+        f.confirm.value && f.confirm.value === f.pass.value ? "" : "As senhas não coincidem.",
+      ),
+    cep: () => check("cep", onlyDigits(f.cep.value).length === 8 ? "" : "Informe um CEP válido."),
+    city: () => filled("city", "Informe a cidade."),
+    uf: () => check("uf", /^[A-Z]{2}$/.test(f.uf.value.trim().toUpperCase()) ? "" : "Informe a UF."),
+    street: () => filled("street", "Informe o logradouro."),
+    number: () => filled("number", "Informe o número."),
+    bairro: () => filled("bairro", "Informe o bairro."),
+  };
+
   const setType = (t) => {
     type = t === "fisica" ? "PF" : "PJ";
     document

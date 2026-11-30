@@ -83,11 +83,13 @@ const apiMethods = {
       pagamento,
     ]);
     persistAuthenticatedSession("empresa", {
+      ...(created?.sessao || {}),
       perfil: "empresa",
       empresaId: created?.id || created?.cnpj,
       nome: administrador?.nome || created?.nomeFantasia,
       perfilEmpresa: "ADMIN",
       usuarioEmpresa: {
+        ...(created?.sessao?.usuarioEmpresa || {}),
         nome: administrador?.nome,
         email: administrador?.email,
         telefone: administrador?.telefone,

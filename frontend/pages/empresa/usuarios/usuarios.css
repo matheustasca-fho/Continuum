@@ -288,7 +288,7 @@
 }
 
 .team-table tbody tr:hover {
-  background-color: #fcfbf8;
+  background-color: var(--color-sand-lighter);
 }
 
 .team-table tbody tr.is-inactive {
@@ -667,4 +667,20 @@
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
   background: #f5f4ef;
+}
+
+/* ==========================================================================
+   MODO ESCURO (data-theme="dark" vem do header.js)
+   ========================================================================== */
+:root[data-theme="dark"] .team-header {
+  background: linear-gradient(135deg, var(--color-white), var(--color-primary-light));
+  border-color: var(--color-border);
+}
+:root[data-theme="dark"] .role-pill.is-active,
+:root[data-theme="dark"] .role-badge--diretor {
+  color: #fff;
+}
+:root[data-theme="dark"] .role-badge--diretor {
+  background: #3a3f49;
+  border-color: #4a505c;
 }
