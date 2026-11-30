@@ -129,7 +129,6 @@ class Empresas {
             return $user;
         }
 
-        // Sem usuário cadastrado não há admin implícito: nada de conta criada com senha padrão.
         return null;
     }
 
@@ -138,7 +137,6 @@ class Empresas {
         $digits = self::extrairCnpj($identificador);
         $lower  = Auth::norm($identificador);
 
-        // 1. Por e-mail na tabela USUARIO_EMPRESA
         $sql = "SELECT ID_USUARIO, CNPJ_EMPRESA, NM_USUARIO, EMAIL, SENHA_HASH, TELEFONE, PERFIL, ST_ATIVO,
                        TO_CHAR(DT_CRIACAO, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS DT_ISO
                   FROM USUARIO_EMPRESA
@@ -152,7 +150,6 @@ class Empresas {
             return $row;
         }
 
-        // 3. Por CNPJ da empresa
         if (strlen($digits) === 14) {
             $emp = self::obterPorId($digits);
             if ($emp) {
@@ -212,7 +209,7 @@ class Empresas {
             }
         }
 
-        return null; // sem sessão de empresa não há empresa "atual"
+        return null;
     }
 
     private static function salvarOuAtualizarEmpresaEAdmin(array $dadosEmpresa, array $dadosAdmin, int $situacaoCadastral, array $pagamento = []): array {
@@ -310,7 +307,6 @@ class Empresas {
             oci_free_statement($stmt);
         }
 
-        // Cria ou atualiza o usuário ADMIN na tabela USUARIO_EMPRESA
         $senhaHash  = password_hash($senhaAdmin, PASSWORD_BCRYPT);
         $nmUsuario  = mb_substr($nomeAdmin, 0, 150);
         $emailTrunc = mb_substr($emailAdmin, 0, 150);
@@ -350,7 +346,6 @@ class Empresas {
             oci_free_statement($insU);
         }
 
-        // Salva metadados complementares
         $state = Auth::getState();
         $state['empresasMeta'][$cnpj] = array_merge($state['empresasMeta'][$cnpj] ?? [], [
             'razaoSocial'           => trim((string)($dadosEmpresa['razaoSocial'] ?? ($nmFantasia . ' LTDA'))),
@@ -378,7 +373,6 @@ class Empresas {
                 'perfil'    => 'ADMIN',
                 'ativo'     => true,
             ];
-            // Devolve a sessão (com token) para o front logar o criador como ADMIN.
             $empresaFormatada['sessao'] = Auth::setSessao('empresa', [
                 'perfil'         => 'empresa',
                 'id'             => $cnpj,
@@ -927,7 +921,6 @@ class Empresas {
             @oci_execute($updDoador, OCI_COMMIT_ON_SUCCESS);
             oci_free_statement($updDoador);
 
-            // Processa automaticamente o ciclo de 5 doações na mesma loja em 6 meses (BE-20.1..20.5)
             $cicloRes = Doadores::processarCiclosECupons($cpf);
         }
 

@@ -1,7 +1,3 @@
-# Gera backend/src/database/schema.sql a partir do banco Oracle do docker-compose.
-# Uso (na raiz do projeto ou de qualquer lugar):
-#   powershell -ExecutionPolicy Bypass -File backend\scripts\gerar-schema.ps1
-# Requisitos: stack em execução (docker compose up -d). Credenciais vêm do docker-compose.yml.
 
 $ErrorActionPreference = 'Stop'
 

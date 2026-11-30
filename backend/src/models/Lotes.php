@@ -99,7 +99,6 @@ class Lotes {
         return '';
     }
 
-    /** Meta do lote (lotesMeta) mesclada com o briefing bruto do banco. Usada por formatar e pelo filtro por empresa. */
     private static function metaDoLote(array $row, array $state): array {
         $cdLote = (int)$row['CD_LOTE'];
         $meta   = $state['lotesMeta'][(string)$cdLote] ?? [];
@@ -118,7 +117,6 @@ class Lotes {
         return $meta;
     }
 
-    /** Empresa dona do lote (regra única). Retorna [cnpj, mapa de empresas atualizado, empresa padrão]. */
     private static function resolverDono(array $meta, array $empresasMap): array {
         $empresaDefault = reset($empresasMap) ?: Empresas::obterAtual();
         $defaultCnpj    = $empresaDefault['cnpj'] ?? '';
@@ -147,8 +145,6 @@ class Lotes {
         [$empresaId, $empresasMap, $empresaDefault] = self::resolverDono($meta, $empresasMap);
         $empresa = $empresasMap[$empresaId] ?? Empresas::obterPorId($empresaId) ?? $empresaDefault;
 
-        // O JSON só refina o status (ex.: EM TRANSPORTE) quando concorda com o Oracle; se o estado
-        // se perdeu ou divergiu, vale o banco (senão um lote reservado aparecia DISPONÍVEL na vitrine).
         $metaStatus = $meta['status'] ?? null;
         if ($metaStatus !== null && self::statusParaCodigoBanco($metaStatus) !== $cdStatus) {
             $metaStatus = null;
@@ -163,7 +159,6 @@ class Lotes {
             'prazoProducaoDias' => 30,
         ], is_array($meta['briefing'] ?? null) ? $meta['briefing'] : []);
 
-        // Cartilha padrão vinculada à versão vigente quando o lote foi criado (BE-05.2, BE-05.3, BE-07.4)
         $cartilhaLote = $meta['cartilhaPadrao'] ?? ($empresa['cartilhaPadrao'] ?? [
             'versao'       => 'v1.0',
             'conteudo'     => 'Acabamento limpo e higienização adequada.',
@@ -173,7 +168,6 @@ class Lotes {
         $criadoEm  = $meta['criadoEm'] ?? date('c');
         $aceitaRet = $empresa ? !empty($empresa['aceitaRetirada']) : true;
 
-        // Verifica se há confeccionista logado fora de SP (BE-21.5 e BE-21.6)
         $sessaoAtual = Auth::obterSessaoRequisicao();
         $ufDesignerLogado = 'SP';
         if (($sessaoAtual['perfil'] ?? '') === 'designer') {
@@ -192,7 +186,6 @@ class Lotes {
             $envioDisponivel = true;
         }
 
-        // Dados de reserva/confeccionista para a empresa (BE-06.8, BE-19.7)
         $designerId        = $meta['designerId'] ?? null;
         $nomeConfeccionista = null;
         $confeccionistaInfo = null;
@@ -306,7 +299,6 @@ class Lotes {
         return $lotes;
     }
 
-    /** Lotes cujo dono é o CNPJ informado. Filtra as linhas antes de formatar (formatar é caro por lote). */
     public static function listarDaEmpresa(string $cnpj): array {
         $empMap = self::mapaEmpresas();
         $state  = Auth::getState();
@@ -339,15 +331,12 @@ class Lotes {
             if (!$emp) {
                 continue;
             }
-            // Regra BE-21.1: apenas lojas da UF solicitada (SP)
             if (strtoupper($emp['uf'] ?? 'SP') !== $ufFiltro) {
                 continue;
             }
-            // Regra BE-21.2 e BE-21.3: apenas lojas com assinatura ATIVA
             if (($emp['assinatura']['status'] ?? '') !== 'ATIVA') {
                 continue;
             }
-            // Regra BE-07.1: filtro por empresa
             if ($filtroEmpresa !== '' && strtolower($filtroEmpresa) !== 'todas') {
                 $empDigits = Auth::onlyDigits($filtroEmpresa);
                 $matchCnpj = ($empDigits !== '' && Auth::onlyDigits($lote['empresaId']) === $empDigits);
@@ -356,7 +345,6 @@ class Lotes {
                     continue;
                 }
             }
-            // Regra BE-07.2: filtro por material
             if ($filtroMaterial !== '' && $filtroMaterial !== 'todos') {
                 $matLote = mb_strtolower($lote['material'] ?? '', 'UTF-8');
                 $descLote = mb_strtolower(($lote['descricao'] ?? '') . ' ' . ($lote['titulo'] ?? ''), 'UTF-8');
@@ -364,14 +352,12 @@ class Lotes {
                     continue;
                 }
             }
-            // Regra BE-07.3: filtro por modalidade logística
             if ($filtroLog !== '' && $filtroLog !== 'todas') {
                 $aceitas = array_map(fn($x) => mb_strtolower((string)$x, 'UTF-8'), $lote['logistica_aceita'] ?? []);
                 if (!in_array($filtroLog, $aceitas, true)) {
                     continue;
                 }
             }
-            // Busca textual
             if ($filtroBusca !== '') {
                 $haystack = mb_strtolower(($lote['codigo'] ?? '') . ' ' . ($lote['titulo'] ?? '') . ' ' . ($lote['descricao'] ?? '') . ' ' . ($lote['nomeEmpresa'] ?? ''), 'UTF-8');
                 if (strpos($haystack, $filtroBusca) === false) {
@@ -525,7 +511,6 @@ class Lotes {
             'prazoProducaoDias' => 30,
         ];
 
-        // Herda snapshot da versão vigente da cartilha da empresa no momento da criação (BE-05.2 e BE-05.3)
         $cartilhaVigente = $empAtual['cartilhaPadrao'] ?? [
             'versao'       => 'v1.0',
             'conteudo'     => 'Acabamento limpo e higienização adequada.',
@@ -602,7 +587,6 @@ class Lotes {
 
         $cdLote = (int)$atual['cdLote'];
 
-        // Regra BE-03.1 e BE-03.3: Bloqueia alteração direta de status pelo endpoint de edição de lote
         if (!$permitirMudancaStatusInterna && isset($dados['status'])) {
             $novoSt = trim((string)$dados['status']);
             if ($novoSt !== '' && strcasecmp($novoSt, $atual['status']) !== 0) {
@@ -610,12 +594,10 @@ class Lotes {
             }
         }
 
-        // Se estiver enviando codigoRastreio para lote RESERVADO -> registra envio (BE-09.2)
         if (!$permitirMudancaStatusInterna && !empty($dados['codigoRastreio']) && count(array_intersect(array_keys($dados), ['titulo', 'descricao', 'pesoKg'])) === 0) {
             return self::registrarEnvio($idParam, $dados);
         }
 
-        // Regra BE-08.7: Permite atualizar modalidade logística após a reserva enquanto o lote está RESERVADO
         $apenasLogistica = !$permitirMudancaStatusInterna
             && (isset($dados['tipoLogistica']) || isset($dados['modalidade']) || isset($dados['dataLimite']))
             && count(array_intersect(array_keys($dados), ['titulo', 'descricao', 'descricaoItens', 'pesoKg', 'pesoLote', 'briefing'])) === 0;
@@ -635,7 +617,6 @@ class Lotes {
             return self::obterPorCodigoOuId($cdLote);
         }
 
-        // Regra BE-06.4: Editar dados cadastrais do lote só é permitido enquanto está DISPONÍVEL
         if (!$permitirMudancaStatusInterna && $atual['status'] !== 'DISPONÍVEL') {
             throw new DomainException('Não é permitido editar um lote que já está reservado ou em produção.');
         }
@@ -706,7 +687,6 @@ class Lotes {
             throw new RuntimeException('Lote não encontrado.');
         }
 
-        // Regra BE-06.6: Lote reservado ou com projeto vinculado não pode ser excluído
         if (!$forcar && $atual['status'] !== 'DISPONÍVEL') {
             throw new DomainException('Não é permitido excluir um lote que já foi reservado ou está em produção.');
         }
@@ -742,12 +722,10 @@ class Lotes {
     public static function reservar(string $codigoParam, string $designerIdParam, string $tipoLogistica = 'ENVIO', array $opcoes = []): array {
         require_once __DIR__ . '/Designers.php';
 
-        // Regra BE-08.1: Aceite do termo
         if (array_key_exists('termoAceito', $opcoes) && empty($opcoes['termoAceito'])) {
             throw new InvalidArgumentException('É obrigatório aceitar o termo de responsabilidade para reservar o lote.');
         }
 
-        // Lock exclusivo para evitar corrida em reservas simultâneas (BE-08.4)
         $lockFp = @fopen('/tmp/continuum_reserva.lock', 'c+');
         if ($lockFp) {
             @flock($lockFp, LOCK_EX);
@@ -768,7 +746,6 @@ class Lotes {
                 throw new InvalidArgumentException('Designer inválido para reserva.');
             }
 
-            // Regra BE-08.5 (R1): Apenas 1 reserva ativa por vez
             if (!empty($designer['reservaAtiva'])) {
                 throw new DomainException('Você já possui uma reserva ativa.');
             }
@@ -778,13 +755,11 @@ class Lotes {
                 $tpLog = 'RETIRADA';
             }
 
-            // Regra BE-21.4 e BE-21.7: Envio só para confeccionista com endereço em SP
             $ufDesigner = strtoupper(trim($designer['uf'] ?? 'SP'));
             if ($ufDesigner !== 'SP' && $tpLog === 'ENVIO') {
                 throw new InvalidArgumentException('A modalidade de envio está disponível apenas para confeccionistas com endereço em SP. Selecione retirada na loja.');
             }
 
-            // Regra BE-08.6: Se a loja não aceita a modalidade solicitada
             $emp = Empresas::obterPorId($lote['empresaId']);
             if ($tpLog === 'RETIRADA' && $emp && empty($emp['aceitaRetirada'])) {
                 throw new InvalidArgumentException('Esta loja não aceita retirada presencial para este lote.');
@@ -793,12 +768,10 @@ class Lotes {
             $cdLote  = (int)$lote['cdLote'];
             $conn    = Database::getConnection();
 
-            // Calcula data-limite em 10 dias úteis pulando fins de semana e feriados (BE-08.2 e BE-08.3)
             $dataReservaIso = !empty($opcoes['dataBase']) ? (string)$opcoes['dataBase'] : date('c');
             $dtLimiteObj    = Auth::adicionarDiasUteis($dataReservaIso, 10);
             $dataLimiteYmd  = !empty($opcoes['dataLimite']) ? (string)$opcoes['dataLimite'] : $dtLimiteObj->format('Y-m-d');
 
-            // Transação atômica no Oracle sem auto-commit (BE-08.4 e BE-08.8)
             $cdStatus = 2;
             $stmtUpd  = oci_parse($conn, "UPDATE LOTES SET STATUS_LOTE = :st WHERE CD_LOTE = :cd AND STATUS_LOTE = 3");
             oci_bind_by_name($stmtUpd, ':st', $cdStatus);
@@ -872,7 +845,6 @@ class Lotes {
             ]);
             Auth::saveState($state);
 
-            // R2 M3: a reserva já abre o projeto do designer para este lote
             require_once __DIR__ . '/Projetos.php';
             Projetos::garantirProjetoParaLote((int)$cdLote, $docDesigner, (string)$lote['titulo'], (string)$lote['descricao'], 'RESERVADO');
 
@@ -894,9 +866,6 @@ class Lotes {
         }
     }
 
-    /**
-     * BE-09.1: Como empresa, confirma a retirada presencial do lote pelo confeccionista
-     */
     public static function confirmarRetirada(string $loteIdParam, array $dados = []): array {
         $lote = self::obterPorCodigoOuId($loteIdParam);
         if (!$lote) {
@@ -918,13 +887,9 @@ class Lotes {
 
         self::registrarRastreamento($cdLote, 2, 'Retirada presencial na loja confirmada pela empresa ' . ($lote['nomeEmpresa'] ?? '') . '.');
 
-        // Na retirada o material sai da loja nas mãos do designer: a confirmação da loja já é o recebimento
         return self::confirmarRecebimento((string)$cdLote, null, true);
     }
 
-    /**
-     * BE-09.2: Como empresa, registra o envio com data e código de rastreio
-     */
     public static function registrarEnvio(string $loteIdParam, array $dados = []): array {
         $lote = self::obterPorCodigoOuId($loteIdParam);
         if (!$lote) {
@@ -968,9 +933,6 @@ class Lotes {
         return self::obterPorCodigoOuId($cdLote);
     }
 
-    /**
-     * BE-09.3, BE-09.4, BE-09.5: Como confeccionista, confirma o recebimento do lote
-     */
     public static function confirmarRecebimento(string $loteIdParam, ?string $designerAutenticadoDoc = null, bool $viaRetiradaNaLoja = false): array {
         require_once __DIR__ . '/Designers.php';
         require_once __DIR__ . '/Projetos.php';
@@ -980,7 +942,6 @@ class Lotes {
             throw new RuntimeException('Lote não encontrado.');
         }
 
-        // Clique duplo ou lote interrompido não podem voltar para EM PRODUÇÃO nem zerar o prazo
         if (!in_array($lote['status'], ['RESERVADO', 'EM TRANSPORTE PARA O DESIGNER', 'EM TRANSPORTE'], true)) {
             throw new InvalidArgumentException('O recebimento só pode ser confirmado para lotes reservados ou em transporte.');
         }
@@ -993,19 +954,16 @@ class Lotes {
             throw new InvalidArgumentException('Este lote não possui uma reserva de confeccionista.');
         }
 
-        // Designer só sinaliza recebimento de lote enviado; retirada presencial é confirmada pela loja
         if (!$viaRetiradaNaLoja && strtoupper((string)($meta['tipoLogistica'] ?? '')) !== 'ENVIO') {
             throw new InvalidArgumentException('Lote de retirada presencial: o recebimento é confirmado pela loja no momento da retirada.');
         }
 
-        // Regra BE-09.5: Apenas o confeccionista dono da reserva pode confirmar o recebimento
         if ($designerAutenticadoDoc !== null && $designerAutenticadoDoc !== '' && $donoReserva !== '') {
             if (Designers::extrairDocumento($designerAutenticadoDoc) !== $donoReserva) {
                 throw new DomainException('Você não tem permissão para confirmar o recebimento de um lote reservado por outro confeccionista.');
             }
         }
 
-        // Regra BE-09.4: Exige entrega/retirada ou envio registrado pela loja antes do recebimento
         $entregaOuEnvioOk = !empty($meta['entregaRegistrada'])
             || !empty($meta['retiradaConfirmadaEm'])
             || !empty($meta['codigoRastreio'])
@@ -1052,9 +1010,6 @@ class Lotes {
         return self::obterPorCodigoOuId($cdLote);
     }
 
-    /**
-     * BE-10.1 a BE-10.5: Job diário de expiração de reservas com prazo vencido
-     */
     public static function executarJobExpiracaoReservas(): array {
         $todos = self::listarTodos();
         $state = Auth::getState();
@@ -1074,7 +1029,6 @@ class Lotes {
             $dataLimite  = $meta['dataLimite'] ?? null;
             $reservadoEm = $meta['reservadoEm'] ?? null;
 
-            // Material já está com o designer: não pode voltar para a vitrine
             if (!empty($meta['entregaRegistrada']) || !empty($meta['retiradaConfirmadaEm'])) {
                 continue;
             }
@@ -1092,7 +1046,6 @@ class Lotes {
 
             $docAntigo = (string)($meta['designerId'] ?? '');
 
-            // Devolve o lote para DISPONÍVEL (STATUS_LOTE = 3)
             $cdStatus = 3;
             $stmt = oci_parse($conn, "UPDATE LOTES SET STATUS_LOTE = :st WHERE CD_LOTE = :cd AND STATUS_LOTE = 2");
             oci_bind_by_name($stmt, ':st', $cdStatus);
@@ -1155,9 +1108,6 @@ class Lotes {
         ];
     }
 
-    /**
-     * BE-06.7 e BE-19.1 a BE-19.8: Cancelamento de reserva ou produção com motivo obrigatório e recálculo de nota
-     */
     public static function cancelar(string $loteIdParam, array $dados): array {
         require_once __DIR__ . '/Designers.php';
         require_once __DIR__ . '/Projetos.php';
@@ -1167,7 +1117,6 @@ class Lotes {
             throw new RuntimeException('Lote não encontrado.');
         }
 
-        // Regra BE-06.7, BE-19.1 e BE-19.3: Motivo é estritamente obrigatório (sem default silencioso)
         $motivo = trim((string)($dados['motivo'] ?? ''));
         $texto  = trim((string)($dados['texto'] ?? $dados['justificativa'] ?? $motivo));
         if ($motivo === '' || $texto === '') {
@@ -1185,7 +1134,6 @@ class Lotes {
             throw new InvalidArgumentException('Este lote não possui confeccionista associado para cancelar.');
         }
 
-        // Registra motivo em MOTIVO_CANCELAMENTO e evento em CANCELAMENTO
         $motivoTrunc = mb_substr($motivo, 0, 200);
         $stmtM = oci_parse($conn, "SELECT ID_MOTIVO FROM MOTIVO_CANCELAMENTO WHERE UPPER(TRIM(DS_MOTIVO)) = UPPER(:ds)");
         oci_bind_by_name($stmtM, ':ds', $motivoTrunc);
@@ -1223,9 +1171,6 @@ class Lotes {
         @oci_execute($insC, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($insC);
 
-        // Regra BE-19.2 vs BE-19.4:
-        // - Antes do recebimento (PRE_RECEBIMENTO): reserva é cancelada e o lote volta para DISPONÍVEL!
-        // - Durante a produção (POS_RECEBIMENTO): lote e projeto vão para INTERROMPIDO e cria restrição!
         if ($jaRecebido) {
             $novoStatusLote = 'INTERROMPIDO';
             $cdStatus = 1;
@@ -1257,8 +1202,6 @@ class Lotes {
         }
         $state['lotesMeta'][(string)$cdLote] = $meta;
 
-        // Cálculo da nota conforme AN-18 (BE-19.5):
-        // Pré-recebimento reduz 0.5; pós-recebimento reduz 1.0 e ativa restrição
         $dMeta = $state['designersMeta'][$docDesigner] ?? [];
         $notaAtual = (float)($dMeta['nota'] ?? 5.0);
         $penalidade = $jaRecebido ? 1.0 : 0.5;

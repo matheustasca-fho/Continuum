@@ -35,7 +35,6 @@ class Notificacoes {
         $tipoNorm   = strtoupper(trim($tipo));
         $chaveUnica = $tipoNorm . ':' . $perfilNorm . ':' . $destIdNorm . ':' . trim($referenciaId);
 
-        // Evita duplicidade para o mesmo evento/destinatário/referência (BE-17)
         foreach ($state['notificacoes'] as $existente) {
             if (($existente['chaveUnica'] ?? '') === $chaveUnica && $referenciaId !== '') {
                 return $existente;
@@ -86,14 +85,12 @@ class Notificacoes {
         return array_values($filtradas);
     }
 
-    /** Notificações do usuário logado, mais recentes primeiro. */
     public static function listarDaSessao(array $sessao, ?string $tipo = null): array {
         $lista = self::listar((string)($sessao['perfil'] ?? ''), (string)($sessao['id'] ?? ''), $tipo);
         usort($lista, fn($a, $b) => strcmp((string)$b['criadoEm'], (string)$a['criadoEm']));
         return $lista;
     }
 
-    /** Marca como lida uma notificação ($id) ou todas (null) do usuário logado; retorna quantas mudaram. */
     public static function marcarLidas(array $sessao, ?string $id = null): int {
         $minhas = [];
         foreach (self::listar((string)($sessao['perfil'] ?? ''), (string)($sessao['id'] ?? '')) as $n) {

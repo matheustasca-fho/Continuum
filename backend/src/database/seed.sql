@@ -1,7 +1,3 @@
--- ============================================================
--- CONTINUUM — Script Idempotente de Dados Iniciais (seed.sql)
--- Pode ser executado múltiplas vezes sem duplicar registros.
--- ============================================================
 
 MERGE INTO ESTADO dst
 USING (SELECT 1 AS ID_ESTADO, 'São Paulo' AS NM_ESTADO, 'SP' AS SG_ESTADO FROM DUAL) src
@@ -50,8 +46,6 @@ WHEN NOT MATCHED THEN
 
 COMMIT;
 
--- Tabelas de domínio de status. CD_* é IDENTITY ALWAYS: a ordem de inserção define o código,
--- que precisa bater com Lotes::codigoBancoParaStatus() e Projetos::codigoProjetoParaStatus().
 INSERT INTO STATUS_LOTE (DS_STATUS_LOTE) SELECT 'INTERROMPIDO' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM STATUS_LOTE WHERE DS_STATUS_LOTE = 'INTERROMPIDO');
 INSERT INTO STATUS_LOTE (DS_STATUS_LOTE) SELECT 'RESERVADO' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM STATUS_LOTE WHERE DS_STATUS_LOTE = 'RESERVADO');
 INSERT INTO STATUS_LOTE (DS_STATUS_LOTE) SELECT 'DISPONÍVEL' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM STATUS_LOTE WHERE DS_STATUS_LOTE = 'DISPONÍVEL');

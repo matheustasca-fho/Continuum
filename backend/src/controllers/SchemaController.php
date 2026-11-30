@@ -4,14 +4,8 @@ require_once __DIR__ . '/../models/Schema.php';
 
 class SchemaController {
 
-    /** Caminho do DDL gerado (fora da pasta public). */
     private const DDL_PATH = __DIR__ . '/../database/schema.sql';
 
-    /**
-     * GET /api/schema
-     * Lista todas as tabelas com o "describe" de cada uma (campos, tipos, PK, FK, UK).
-     * Filtro opcional: ?tabela=LOTES
-     */
     public function listar($params) {
         try {
             if (!empty($params['tabela'])) {
@@ -42,11 +36,6 @@ class SchemaController {
         }
     }
 
-    /**
-     * GET /api/schema/ddl
-     * Gera o DDL completo, salva em src/database/schema.sql e devolve o SQL.
-     * ?download=1 força o download do arquivo.
-     */
     public function ddl($params) {
         try {
             $ddl = Schema::gerarDDL();

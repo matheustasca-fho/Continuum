@@ -15,7 +15,6 @@ class LotesController {
         exit;
     }
 
-    /** Exige login de empresa e que o lote pertença a ela. */
     private function exigirEmpresaDoLote(string $idLote): array {
         $sessao = Auth::exigirAutenticacao(['empresa']);
         $lote = Lotes::obterPorCodigoOuId($idLote);
@@ -28,9 +27,6 @@ class LotesController {
         return $lote;
     }
 
-    /**
-     * GET /api/lotes
-     */
     public function listar($params) {
         try {
             $lotes = Lotes::listarTodos();
@@ -51,9 +47,6 @@ class LotesController {
         }
     }
 
-    /**
-     * GET /api/lotes/vitrine
-     */
     public function listarVitrine($params) {
         try {
             $uf    = isset($params['uf']) ? (string)$params['uf'] : 'SP';
@@ -75,9 +68,6 @@ class LotesController {
         }
     }
 
-    /**
-     * GET /api/lotes/{codigo}
-     */
     public function obterPorCodigo($params) {
         try {
             $codigo = (string)($params['codigo'] ?? $params['id'] ?? '');
@@ -109,9 +99,6 @@ class LotesController {
         }
     }
 
-    /**
-     * POST /api/lotes
-     */
     public function criar($data) {
         $sessao = Auth::exigirAutenticacao(['empresa']);
         $data['empresaId'] = (string)($sessao['empresaId'] ?? '');
@@ -151,16 +138,12 @@ class LotesController {
         }
     }
 
-    /**
-     * PATCH /api/lotes/{id}
-     */
     public function atualizar($data) {
         try {
             $id = (string)($data['id'] ?? '');
             $soLogistica = isset($data['tipoLogistica']) && !array_diff(array_keys($data), ['id', 'tipoLogistica', 'modalidade']);
             $sessao = Auth::obterSessaoRequisicao();
             if ($soLogistica && ($sessao['perfil'] ?? '') === 'designer') {
-                // o designer só ajusta a logística do lote que ele mesmo reservou
                 $lote = Lotes::obterPorCodigoOuId($id);
                 if (!$lote) {
                     $this->negar(404, 'Lote não encontrado.');
@@ -198,9 +181,6 @@ class LotesController {
         }
     }
 
-    /**
-     * DELETE /api/lotes/{id}
-     */
     public function excluir($params) {
         try {
             $id = (string)($params['id'] ?? '');
@@ -224,9 +204,6 @@ class LotesController {
         }
     }
 
-    /**
-     * POST /api/lotes/{codigo}/reservas
-     */
     public function reservar($data) {
         try {
             $sessao = Auth::exigirAutenticacao(['designer']);
@@ -238,7 +215,6 @@ class LotesController {
             $codigo        = (string)($data['codigo'] ?? $data['id'] ?? '');
             $tipoLogistica = (string)($data['tipoLogistica'] ?? $data['logistica'] ?? 'RETIRADA');
 
-            // do cliente só vem o aceite do termo: prazo e data-base são sempre calculados pelo servidor
             $lote = Lotes::reservar($codigo, $doc, $tipoLogistica, ['termoAceito' => $data['termoAceito'] ?? null]);
             http_response_code(201);
             echo json_encode([
@@ -265,9 +241,6 @@ class LotesController {
         }
     }
 
-    /**
-     * PATCH /api/lotes/{id}/retirada (BE-09.1)
-     */
     public function confirmarRetirada($data) {
         try {
             $id   = (string)($data['id'] ?? '');
@@ -290,9 +263,6 @@ class LotesController {
         }
     }
 
-    /**
-     * PATCH /api/lotes/{id}/envio e PATCH /api/lotes/{id}/rastreio (BE-09.2)
-     */
     public function registrarEnvio($data) {
         try {
             $id   = (string)($data['id'] ?? '');
@@ -315,9 +285,6 @@ class LotesController {
         }
     }
 
-    /**
-     * PATCH /api/lotes/{id}/recebimento (BE-03.2, BE-09.3, BE-09.4, BE-09.5)
-     */
     public function confirmarRecebimento($data) {
         try {
             $sessao = Auth::exigirAutenticacao(['designer']);
@@ -350,9 +317,6 @@ class LotesController {
         }
     }
 
-    /**
-     * POST /api/lotes/{id}/cancelamento
-     */
     public function cancelar($data) {
         try {
             $sessao = Auth::exigirAutenticacao(['designer']);
@@ -385,9 +349,6 @@ class LotesController {
         }
     }
 
-    /**
-     * POST /api/jobs/expirar-reservas (BE-10.1 a BE-10.5)
-     */
     public function expirarReservas($data = []) {
         try {
             $resultado = Lotes::executarJobExpiracaoReservas();

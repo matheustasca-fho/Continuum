@@ -2,11 +2,6 @@
 
 require_once __DIR__ . '/../config/Database.php';
 
-/**
- * Introspecção do schema Oracle (dicionário de dados ALL_*).
- * O schema inspecionado vem de DB_SCHEMA (docker-compose.yml); se ausente, usa o usuário conectado.
- * Gera a descrição estruturada das tabelas e o DDL correspondente.
- */
 class Schema {
 
     private static $owner = null;
@@ -24,16 +19,12 @@ class Schema {
         return self::$owner;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Helpers de consulta                                                 */
-    /* ------------------------------------------------------------------ */
-
     private static function query($sql, array $binds = []) {
         $conn = Database::getConnection();
         $stmt = oci_parse($conn, $sql);
 
         foreach ($binds as $name => $value) {
-            $binds[$name] = $value; // mantém referência estável para o bind
+            $binds[$name] = $value;
             oci_bind_by_name($stmt, $name, $binds[$name]);
         }
 
@@ -51,10 +42,6 @@ class Schema {
         oci_free_statement($stmt);
         return $rows;
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Leitura do dicionário de dados                                      */
-    /* ------------------------------------------------------------------ */
 
     public static function listarTabelas() {
         $rows = self::query(
@@ -191,9 +178,6 @@ class Schema {
         return array_values($fks);
     }
 
-    /**
-     * DESCRIBE completo de uma tabela: campos, tipos, PK, FKs e UKs.
-     */
     public static function descreverTabela($tabela) {
         $colunas = self::colunas($tabela);
         $pk      = self::chavePrimaria($tabela);
@@ -230,10 +214,6 @@ class Schema {
         return $resultado;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Geração de DDL                                                      */
-    /* ------------------------------------------------------------------ */
-
     private static function formatarTipo(array $r) {
         $tipo      = $r['DATA_TYPE'];
         $precision = $r['DATA_PRECISION'];
@@ -256,7 +236,6 @@ class Schema {
             case 'FLOAT':
                 return $precision !== null ? 'FLOAT(' . $precision . ')' : 'FLOAT';
             default:
-                // DATE, CLOB, BLOB, TIMESTAMP(n), etc. já vêm completos em DATA_TYPE
                 return $tipo;
         }
     }
@@ -312,7 +291,6 @@ class Schema {
             $linhas[] = ');';
             $linhas[] = '';
 
-            // FKs ao final para não depender da ordem de criação das tabelas
             foreach ($t['chaves_estrangeiras'] as $fk) {
                 $sql = sprintf(
                     'ALTER TABLE "%s" ADD CONSTRAINT "%s" FOREIGN KEY (%s) REFERENCES "%s" (%s)',

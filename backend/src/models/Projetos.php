@@ -14,24 +14,24 @@ class Projetos {
             case 'RESERVADO':
             case 'DISPONÍVEL':
             case 'DISPONIVEL':
-                return 1; // Em Análise
+                return 1;
             case 'EM TRANSPORTE PARA O DESIGNER':
             case 'EM TRANSPORTE':
-                return 2; // Aprovado
+                return 2;
             case 'EM PRODUÇÃO':
             case 'EM PRODUCAO':
             case 'EM AJUSTE':
             case 'ENVIADO PARA A LOJA':
-                return 3; // Em Execução
+                return 3;
             case 'INTERROMPIDO':
-                return 4; // Pausado
+                return 4;
             case 'FINALIZADO':
             case 'CONCLUÍDO':
             case 'CONCLUIDO':
-                return 5; // Concluído
+                return 5;
             case 'FINALIZADO — NÃO APROVEITADO':
             case 'CANCELADO':
-                return 6; // Cancelado
+                return 6;
             default:
                 return 3;
         }
@@ -84,7 +84,6 @@ class Projetos {
         $conn = Database::getConnection();
         $eventos = [];
 
-        // 1. Eventos de RASTREAMENTO do lote vinculado
         if ($cdLote !== null && $cdLote > 0) {
             $sqlR = "SELECT ID_RASTREAMENTO, STATUS_LOTE, DESC_RASTREAMENTO,
                             TO_CHAR(DATA_HORA, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS DT_ISO
@@ -114,7 +113,6 @@ class Projetos {
             }
         }
 
-        // 2. Eventos de HISTORICO_PROJETOS
         $sqlH = "SELECT h.ID_HISTORICO, h.CD_STATUS, sp.DS_STATUS_PROJETO,
                         TO_CHAR(h.DT_HISTORICO, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS DT_ISO
                    FROM HISTORICO_PROJETOS h
@@ -140,7 +138,6 @@ class Projetos {
             }
             oci_free_statement($stmtH);
         }
-
 
         if (empty($eventos)) {
             $eventos[] = [
@@ -171,7 +168,6 @@ class Projetos {
 
         $statusStr  = self::codigoProjetoParaStatus($cdStatus, $meta['status'] ?? null);
         $tituloPeca = $meta['tituloPeca'] ?? ($row['NM_PROJETO'] ?: ($lote['titulo'] ?? ('Projeto #' . $cdProjeto)));
-        // o relato do designer só existe depois que ele escreve; a descrição do lote não conta como processo criativo
         $processo   = $meta['processoCriativo'] ?? ($row['DS_PROCESSO_CRIATIVO'] ?: '');
         $descricao  = $meta['descricao'] ?? ($row['DS_PROJETO'] ?: $processo);
         $nomeEmpresa = $lote['nomeEmpresa'] ?? '';
@@ -179,7 +175,6 @@ class Projetos {
 
         $timeline = self::montarHistoricoETimeline($cdProjeto, $lote ? (int)$lote['cdLote'] : null, $nomeEmpresa, $nomeDesigner, $meta);
 
-        // Cálculo de prazo e eventual atraso em dias úteis (BE-14.3)
         $dataBasePrazo = $meta['prazoBase'] ?? ($lote['reservadoEm'] ?? ($lote['criadoEm'] ?? date('c')));
         $dtLimiteObj   = Auth::adicionarDiasUteis($dataBasePrazo, 10);
         $dataLimiteYmd = $meta['dataLimite'] ?? $dtLimiteObj->format('Y-m-d');
@@ -210,7 +205,6 @@ class Projetos {
         ] : null;
 
         if ($modoPublicoEstrito) {
-            // Registros antigos podem ter CPF/CNPJ no texto do rastreamento: nada disso sai na resposta pública
             $timelinePublica = array_map(function ($ev) {
                 foreach (['titulo', 'evento'] as $k) {
                     if (isset($ev[$k])) {
@@ -219,7 +213,6 @@ class Projetos {
                 }
                 return $ev;
             }, $timeline);
-            // Regra BE-13.1 e BE-13.2: Nenhum dado pessoal (CPF, e-mail, telefone, endereço) na resposta pública da peça
             return [
                 'id'               => (string)$cdProjeto,
                 'cd_projeto'       => (string)$cdProjeto,
@@ -298,7 +291,6 @@ class Projetos {
         return $map;
     }
 
-    /** Linhas cruas de PROJETOS (sem formatar); base de listarTodos e listarPorLotes. */
     private static function linhasProjetos(): array {
         $conn = Database::getConnection();
         $sql  = "
@@ -339,10 +331,6 @@ class Projetos {
         return $projetos;
     }
 
-    /**
-     * Projetos cujo lote está em $lotesEmpresa (lotes já formatados de uma empresa).
-     * Filtra as linhas antes de formatar: formatar cada projeto custa consultas de timeline.
-     */
     public static function listarPorLotes(array $lotesEmpresa): array {
         $lotesMap = [];
         foreach ($lotesEmpresa as $l) {
@@ -367,8 +355,6 @@ class Projetos {
     public static function obterPorId($idParam, bool $modoPublicoEstrito = false): ?array {
         $alvo  = trim((string)$idParam);
         $idNum = self::extrairIdNumerico($alvo);
-        // shortcut: formata só o projeto de mesmo CD_PROJETO antes da varredura completa (extrairIdNumerico aceita CNT-QR-n).
-        // Código público customizado diferente do padrão cai na varredura.
         if ($idNum !== null) {
             foreach (self::linhasProjetos() as $row) {
                 if ((int)$row['CD_PROJETO'] !== $idNum) {
@@ -398,22 +384,17 @@ class Projetos {
         return null;
     }
 
-    /**
-     * BE-13.1 a BE-13.6: Consulta pública de peça finalizada por CD_PUBLICO ou ID
-     */
     public static function obterPecaPublica(string $codigoOuId): ?array {
         $p = self::obterPorId($codigoOuId, true);
         if (!$p) {
             return null;
         }
-        // Regra BE-13.3: Projeto não finalizado retorna null (404 no controller)
         if ($p['status'] !== 'FINALIZADO') {
             return null;
         }
         return $p;
     }
 
-    /** Endereço do front onde a página pública da peça está publicada (QR impresso precisa apontar para ele, não para a API). */
     private static function urlDoFront(): string {
         $env = getenv('FRONTEND_URL');
         if ($env) {
@@ -427,9 +408,6 @@ class Projetos {
         return 'http://127.0.0.1:5500/frontend';
     }
 
-    /**
-     * BE-13.5: URL pública da peça; a imagem do QR é gerada pelo front a partir dela.
-     */
     public static function gerarQrCodePublico(string $codigoOuId): ?array {
         $p = self::obterPorId($codigoOuId, true);
         if (!$p) {
@@ -469,7 +447,6 @@ class Projetos {
         return self::listarPorLotes(Lotes::listarPorEmpresa($emp['cnpj']));
     }
 
-    // Eventos textuais da timeline ficam em RASTREAMENTO (lido em montarHistoricoETimeline).
     private static function registrarEventoTimeline(array $projeto, int $cdStatusLote, string $descricao): void {
         if (!empty($projeto['idLote'])) {
             Lotes::registrarRastreamento((int)$projeto['idLote'], $cdStatusLote, $descricao);
@@ -478,7 +455,6 @@ class Projetos {
 
     private const STATUS_PROJETO_ENCERRADO = ['INTERROMPIDO', 'CANCELADO', 'FINALIZADO', 'FINALIZADO — NÃO APROVEITADO', 'CONCLUÍDO'];
 
-    // Projeto em andamento do lote para este designer (um lote pode ser reservado de novo por outro designer).
     public static function projetoAtivoDoLote(int $cdLote, string $docDesigner): ?string {
         foreach ((Auth::getState()['projetosMeta'] ?? []) as $cdProj => $pMeta) {
             if ((int)($pMeta['idLote'] ?? 0) === $cdLote
@@ -490,10 +466,6 @@ class Projetos {
         return null;
     }
 
-    /**
-     * Cria o projeto do lote reservado, se ainda não existir um ativo (R2 M3), ou avança o status do existente.
-     * $status null mantém o status atual do projeto existente; na criação o padrão é RESERVADO.
-     */
     public static function garantirProjetoParaLote(int $cdLote, string $docDesigner, string $titulo, string $descricao, ?string $status = null): array {
         $existente = self::projetoAtivoDoLote($cdLote, $docDesigner);
         if ($existente !== null) {
@@ -535,7 +507,6 @@ class Projetos {
         @oci_execute($insH, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($insH);
 
-        // R3: SLA de 10 dias úteis contado da reserva (reservado_em), não do recebimento
         $prazoBase = $state['lotesMeta'][(string)$cdLote]['reservadoEm'] ?? date('c');
         $state['projetosMeta'][(string)$cdProjeto] = [
             'idLote'     => (string)$cdLote,
@@ -549,7 +520,6 @@ class Projetos {
         return self::obterPorId($cdProjeto);
     }
 
-    // Encerra o projeto da reserva sem tocar no lote (expiração ou cancelamento antes do recebimento).
     public static function encerrarProjetoDaReserva(int $cdLote, string $docDesigner, string $status = 'CANCELADO'): void {
         $cdProjeto = self::projetoAtivoDoLote($cdLote, $docDesigner);
         if ($cdProjeto === null) {
@@ -582,26 +552,22 @@ class Projetos {
 
         if (!$transicaoInterna) {
             $sessao = Auth::obterSessaoRequisicao();
-            // Regra BE-12.5: Outra empresa não pode aprovar ou alterar o projeto
             if ($sessao && ($sessao['perfil'] ?? '') === 'empresa') {
                 $cnpjSessao = Empresas::extrairCnpj((string)($sessao['empresaId'] ?? ''));
                 $cnpjProjeto = Empresas::extrairCnpj((string)($projeto['lote']['empresaId'] ?? ''));
                 if (strlen($cnpjSessao) === 14 && strlen($cnpjProjeto) === 14 && $cnpjSessao !== $cnpjProjeto) {
                     throw new DomainException('Você não tem permissão para aprovar ou alterar um projeto pertencente a outra empresa.');
                 }
-                // Regra BE-18.3: OPERADOR não pode finalizar peça/QR
                 $perfilEmp = strtoupper((string)($sessao['usuarioEmpresa']['perfil'] ?? $sessao['perfilEmpresa'] ?? 'ADMIN'));
                 if ($novoStatusNorm === 'FINALIZADO' && $perfilEmp !== 'ADMIN') {
                     throw new DomainException('Apenas o administrador da empresa pode aprovar e finalizar peças.');
                 }
             }
 
-            // Regra BE-12.2: Projeto EM PRODUÇÃO (ou RESERVADO/DISPONÍVEL) não pode pular direto para FINALIZADO
             if ($novoStatusNorm === 'FINALIZADO') {
                 if (!in_array($projeto['status'], ['ENVIADO PARA A LOJA', 'CONCLUÍDO', 'FINALIZADO'], true)) {
                     throw new InvalidArgumentException('Um projeto que ainda está EM PRODUÇÃO não pode ser finalizado antes de ser enviado para a loja pelo confeccionista.');
                 }
-                // Regra BE-12.1: o checklist de 4 itens é obrigatório e deve vir completo
                 $chk = is_array($dados['checklist'] ?? null) ? $dados['checklist'] : [];
                 $marcados = array_filter($chk, fn($v) => (bool)$v === true);
                 if (count($marcados) < 4) {
@@ -609,7 +575,6 @@ class Projetos {
                 }
             }
 
-            // Regra BE-03: a empresa só decide sobre peça já enviada pelo confeccionista; as demais etapas têm dono próprio
             $transicoesDaEmpresa = [
                 'ENVIADO PARA A LOJA' => ['FINALIZADO', 'EM AJUSTE', 'FINALIZADO — NÃO APROVEITADO'],
             ];
@@ -620,7 +585,6 @@ class Projetos {
                 throw new InvalidArgumentException("Transição não permitida: de '{$projeto['status']}' para '{$novoStatusNorm}'.");
             }
 
-            // Regra BE-12.3 e BE-12.4: Solicitar ajuste exige motivo obrigatório
             if ($novoStatusNorm === 'EM AJUSTE') {
                 $motivoAjuste = trim((string)($dados['motivo'] ?? $dados['observacao'] ?? ''));
                 if ($motivoAjuste === '') {
@@ -677,28 +641,22 @@ class Projetos {
         $state['projetosMeta'][(string)$cdProjeto] = $pMeta;
         Auth::saveState($state);
 
-        // Sincroniza o lote vinculado
         if (!empty($projeto['idLote'])) {
             try {
                 Lotes::atualizar((string)$projeto['idLote'], ['status' => $novoStatusNorm], true);
             } catch (Throwable $e) {
-                // Caso lote não exista, mantém atualização do projeto
             }
         }
 
         return self::obterPorId($cdProjeto);
     }
 
-    /**
-     * BE-11.1 a BE-11.5: Conclusão do projeto pelo confeccionista (muda para ENVIADO PARA A LOJA)
-     */
     public static function finalizarDesigner(string $idParam, array $dados = []): array {
         $projeto = self::obterPorId($idParam);
         if (!$projeto) {
             throw new RuntimeException('Projeto não encontrado.');
         }
 
-        // Regra BE-11.4: Valida fotos enviadas (formato JPG/PNG e tamanho <= 2MB) antes de qualquer outra verificação
         if (!empty($dados['fotos']) && is_array($dados['fotos'])) {
             Auth::validarListaFotos($dados['fotos']);
         }
@@ -706,12 +664,10 @@ class Projetos {
             Auth::validarFoto($dados['foto']);
         }
 
-        // Regra BE-11.5: Apenas projetos EM PRODUÇÃO ou EM AJUSTE podem ser concluídos pelo confeccionista
         if (!in_array($projeto['status'], ['EM PRODUÇÃO', 'EM AJUSTE'], true)) {
             throw new InvalidArgumentException("Não é possível concluir um projeto com status '{$projeto['status']}'. O projeto deve estar EM PRODUÇÃO ou EM AJUSTE.");
         }
 
-        // Regra BE-11.1: O relato do processo criativo é estritamente obrigatório
         $processoCriativo = trim((string)($dados['processoCriativo'] ?? $dados['ds_processo_criativo'] ?? ''));
         if ($processoCriativo === '') {
             throw new InvalidArgumentException('O preenchimento do processo criativo é obrigatório para concluir o projeto.');
@@ -761,7 +717,6 @@ class Projetos {
             (string)$cdProjeto
         );
 
-        // Regra BE-11.2 e BE-11.3: Status vira ENVIADO PARA A LOJA (nunca FINALIZADO nesta etapa)
         return self::alterarStatus((string)$cdProjeto, 'ENVIADO PARA A LOJA', [], true);
     }
 }

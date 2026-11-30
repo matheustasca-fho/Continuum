@@ -5,9 +5,6 @@ require_once __DIR__ . '/../models/Auth.php';
 
 class DoadoresController {
 
-    /**
-     * POST /api/doadores
-     */
     public function registrar($data) {
         try {
             $novo = Doadores::registrar($data);
@@ -33,9 +30,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * GET /api/doadores?email=... ou ?cpf=... (BE-15.1, BE-15.2)
-     */
     public function buscar($params) {
         try {
             Auth::exigirAutenticacao(['empresa', 'doador']);
@@ -61,9 +55,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * GET /api/doadores/{cpf} (BE-15.1)
-     */
     public function obterPorCpf($params) {
         try {
             $sessao = Auth::exigirAutenticacao(['empresa', 'doador']);
@@ -98,9 +89,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * PATCH /api/doadores/{cpf}
-     */
     public function atualizarPerfil($data) {
         try {
             $sessao = Auth::exigirAutenticacao(['doador']);
@@ -140,9 +128,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * GET /api/doadores/me
-     */
     public function meuPerfil($params) {
         try {
             $sessao = Auth::exigirAutenticacao(['doador']);
@@ -164,9 +149,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * GET /api/doadores/me/estatisticas
-     */
     public function minhasEstatisticas($params) {
         try {
             $sessao = Auth::exigirAutenticacao(['doador']);
@@ -188,10 +170,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * GET /api/cupons/{codigo} (BE-15.4, BE-15.5)
-     */
-    /** Cupom só pode ser consultado e resgatado pela loja que o emitiu. */
     private function cupomDeOutraLoja(array $cupom, array $sessao): bool {
         return Auth::onlyDigits((string)($cupom['empresaId'] ?? '')) !== Auth::onlyDigits((string)($sessao['empresaId'] ?? ''));
     }
@@ -227,9 +205,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * POST /api/cupons/{codigo}/utilizacao (BE-15.5, BE-15.6)
-     */
     public function utilizarCupom($params) {
         try {
             $sessao = Auth::exigirAutenticacao(['empresa']);
@@ -257,9 +232,6 @@ class DoadoresController {
         }
     }
 
-    /**
-     * POST /api/jobs/limpar-cpfs-nao-vinculados (BE-20.7)
-     */
     public function limparCpfsNaoVinculados($params = []) {
         try {
             $res = Doadores::limparCpfsNaoVinculados();

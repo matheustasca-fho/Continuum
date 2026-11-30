@@ -38,7 +38,6 @@ class Router {
         $rawUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $uri = $this->normalizeUri($rawUri);
 
-        // Permite casar tanto com prefixo /api quanto sem prefixo caso o cliente configure a URL base diferente
         $candidateUris = [$uri];
         if (strpos($uri, '/api/') !== 0 && $uri !== '/api') {
             $candidateUris[] = '/api' . ($uri === '/' ? '' : $uri);
@@ -57,7 +56,6 @@ class Router {
             }
         }
 
-        // 1ª passagem: rotas estáticas exatas têm precedência sobre parâmetros dinâmicos
         foreach ($this->routes as $route) {
             if ($route['method'] !== $requestMethod || !$this->isStaticRoute($route['path'])) {
                 continue;
@@ -69,7 +67,6 @@ class Router {
             }
         }
 
-        // 2ª passagem: rotas parametrizadas ({id}, :id, etc.)
         foreach ($this->routes as $route) {
             if ($route['method'] !== $requestMethod || $this->isStaticRoute($route['path'])) {
                 continue;

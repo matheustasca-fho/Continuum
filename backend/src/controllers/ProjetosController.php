@@ -5,9 +5,6 @@ require_once __DIR__ . '/../models/Auth.php';
 
 class ProjetosController {
 
-    /**
-     * GET /api/projetos/{id} e GET /api/publico/pecas/{codigo}
-     */
     public function obter($params) {
         try {
             $id = (string)($params['id'] ?? $params['codigo'] ?? '');
@@ -45,7 +42,6 @@ class ProjetosController {
                 return;
             }
 
-            // Se acessado sem login (visitante público — BE-13.3 e BE-13.6), só permite visualizar se estiver FINALIZADO
             if ($sessao === null && $projeto['status'] !== 'FINALIZADO') {
                 http_response_code(404);
                 echo json_encode([
@@ -72,9 +68,6 @@ class ProjetosController {
         }
     }
 
-    /**
-     * GET /api/projetos/{id}/qrcode e GET /api/publico/pecas/{codigo}/qrcode (BE-13.5)
-     */
     public function qrcode($params) {
         try {
             $id = (string)($params['id'] ?? $params['codigo'] ?? '');
@@ -96,9 +89,6 @@ class ProjetosController {
         }
     }
 
-    /**
-     * PATCH /api/projetos/{id}/finalizacao
-     */
     public function finalizar($data) {
         try {
             $sessao  = Auth::exigirAutenticacao(['designer']);
@@ -138,9 +128,6 @@ class ProjetosController {
         }
     }
 
-    /**
-     * PATCH /api/projetos/{id}/status e PATCH /api/projetos/{id}/conclusao
-     */
     public function alterarStatus($data) {
         try {
             $id     = (string)($data['id'] ?? '');

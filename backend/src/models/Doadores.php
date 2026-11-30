@@ -111,7 +111,7 @@ class Doadores {
             }
         }
 
-        return null; // sem sessão de doador não há doador "atual"
+        return null;
     }
 
     public static function registrar(array $dados): array {
@@ -190,7 +190,6 @@ class Doadores {
         }
         oci_free_statement($stmt);
 
-        // Vincula automaticamente todas as doações anteriores feitas neste CPF e gera cupons devidos (BE-20.6)
         self::processarCiclosECupons($cpf);
 
         return self::obterPorCpf($cpf) ?? [
@@ -304,9 +303,6 @@ class Doadores {
         return $atualizado;
     }
 
-    /**
-     * Motor de ciclo de 5 doações por loja em 6 meses e geração de cupom (BE-15 e BE-20)
-     */
     public static function processarCiclosECupons(string $cpfParam): array {
         require_once __DIR__ . '/Empresas.php';
         $cpf = Auth::onlyDigits($cpfParam);
@@ -318,7 +314,6 @@ class Doadores {
         $state = Auth::getState();
         $doadorCadastrado = self::obterPorCpf($cpf) !== null;
 
-        // Lê todas as doações do CPF na tabela DOACAO em ordem cronológica
         $sqlDoa = "SELECT ID_DOACAO, CNPJ_EMPRESA, ID_LOTE, CPF_INFORMADO, PESO_KG, DS_ITENS, ST_CURADORIA,
                           TO_CHAR(DT_DOACAO, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS DT_ISO
                      FROM DOACAO
@@ -337,7 +332,6 @@ class Doadores {
         $seisMesesSeg = 183 * 24 * 60 * 60;
         $agoraTs      = time();
 
-        // Agrupa doações por empresa (loja)
         $porLoja = [];
         $doacoesFormatadas = [];
 
@@ -398,7 +392,6 @@ class Doadores {
 
             foreach ($listaLoja as $doa) {
                 $idD = $doa['idDoacao'];
-                // Se a doação tem mais de 6 meses em relação a agora e ainda não fechou ciclo antes, expira (BE-20.3)
                 if (($agoraTs - $doa['_ts']) > $seisMesesSeg) {
                     $doa['statusContagem'] = 'EXPIRADA';
                     $state['doacoesMeta'][(string)$idD]['statusContagem'] = 'EXPIRADA';
@@ -407,7 +400,6 @@ class Doadores {
                     continue;
                 }
 
-                // Se o ciclo atual já tinha começado há mais de 6 meses antes desta doação, expira as anteriores
                 if ($inicioCicloTs !== null && ($doa['_ts'] - $inicioCicloTs) > $seisMesesSeg) {
                     foreach ($cicloAtivo as $antiga) {
                         $idAnt = $antiga['idDoacao'];
@@ -425,7 +417,6 @@ class Doadores {
                 }
                 $cicloAtivo[] = $doa;
 
-                // Fechou 5 entregas na mesma loja dentro de 6 meses -> gera 1 cupom e marca as 5 como EM_CUPOM (BE-20.1)
                 if (count($cicloAtivo) === 5) {
                     $idsCiclo = array_map(fn($x) => $x['idDoacao'], $cicloAtivo);
                     $chaveCiclo = $cnpj . ':' . implode('-', $idsCiclo);
@@ -439,8 +430,6 @@ class Doadores {
                     }
 
                     if (!isset($cuponsGeradosCiclo[$chaveCiclo])) {
-                        // Verifica ou cria registro na tabela DESCONTO + DOADOR_DESCONTO se o doador já tiver conta
-                        // Todo cupom vai para DESCONTO; DOADOR_DESCONTO só quando o doador já tem conta (FK em DOADOR)
                         $idDesconto  = self::materializarCupomNoBanco($cpf, $cnpj, $pctLoja, $diasLoja, $chaveCiclo, $doadorCadastrado);
                         $codigoCupom = self::codigoCupom($idDesconto);
                         $cuponsGeradosCiclo[$chaveCiclo] = [
@@ -469,7 +458,6 @@ class Doadores {
                             $codigoCupom
                         );
                     } elseif ($doadorCadastrado && empty($cuponsGeradosCiclo[$chaveCiclo]['materializadoBd'])) {
-                        // Doador acabou de se cadastrar (BE-20.6): grava o cupom pendente nas tabelas DESCONTO e DOADOR_DESCONTO
                         self::vincularCupomAoDoador($cpf, (int)$cuponsGeradosCiclo[$chaveCiclo]['idDesconto']);
                         $cuponsGeradosCiclo[$chaveCiclo]['materializadoBd'] = true;
                     }
@@ -479,7 +467,6 @@ class Doadores {
                 }
             }
 
-            // As doações que sobraram no ciclo ativo (< 5) continuam CONTANDO
             foreach ($cicloAtivo as $cItem) {
                 $idC = $cItem['idDoacao'];
                 $cItem['statusContagem'] = 'CONTANDO';
@@ -502,7 +489,6 @@ class Doadores {
         $state['cuponsMeta'][$cpf] = $cuponsGeradosCiclo;
         Auth::saveState($state);
 
-        // Ordena doações da mais recente para a mais antiga
         krsort($doacoesFormatadas);
 
         return [
@@ -542,7 +528,6 @@ class Doadores {
         oci_free_statement($insD);
 
         if (!$ok) {
-            // UK_DESCONTO_CICLO: o ciclo já gerou cupom (requisição concorrente); reaproveita o existente
             $sel = oci_parse($conn, "SELECT ID_DESCONTO FROM DESCONTO WHERE CHAVE_CICLO = :ciclo");
             oci_bind_by_name($sel, ':ciclo', $chaveCiclo);
             oci_execute($sel);
@@ -586,7 +571,6 @@ class Doadores {
         $doacoes = $proc['doacoes'];
         $ciclosPorLoja = $proc['ciclosPorLoja'];
 
-        // 2. Cupons (DOADOR_DESCONTO + DESCONTO + EMPRESA) + cupons do state
         $state = Auth::getState();
         $utilizados = $state['cuponsUtilizados'] ?? [];
 
@@ -656,9 +640,6 @@ class Doadores {
         ];
     }
 
-    /**
-     * Busca um cupom pelo código (ex: CONT-000001 ou CUP-1) — BE-15.4, BE-15.5, BE-15.6
-     */
     public static function buscarCupomPorCodigo(string $codigoParam): ?array {
         $cod = strtoupper(trim($codigoParam));
         if ($cod === '') {
@@ -670,7 +651,6 @@ class Doadores {
         $state = Auth::getState();
         $utilizados = $state['cuponsUtilizados'] ?? [];
 
-        // 1. Procura nos cupons gerados em cuponsMeta
         foreach (($state['cuponsMeta'] ?? []) as $cpf => $lista) {
             foreach ($lista as $c) {
                 if (strcasecmp($c['codigo'] ?? '', $codigoPadrao) === 0 || strcasecmp($c['id'] ?? '', $cod) === 0) {
@@ -681,7 +661,6 @@ class Doadores {
             }
         }
 
-        // 2. Procura na tabela DESCONTO do Oracle
         if ($idNum > 0) {
             $conn = Database::getConnection();
             $sql = "SELECT d.ID_DESCONTO, d.PORCENTAGEM, TO_CHAR(d.VALIDADE_CUPOM, 'YYYY-MM-DD') AS VALIDADE_ISO,
@@ -713,9 +692,6 @@ class Doadores {
         return null;
     }
 
-    /**
-     * Marca um cupom como utilizado; recusa se já utilizado (BE-15.5, BE-15.6)
-     */
     public static function utilizarCupom(string $codigoParam): array {
         $cupom = self::buscarCupomPorCodigo($codigoParam);
         if (!$cupom) {
@@ -738,9 +714,6 @@ class Doadores {
         return $cupom;
     }
 
-    /**
-     * Remove/anonimiza CPFs não vinculados após o prazo de retenção de 6 meses (AN-17 / BE-20.7)
-     */
     public static function limparCpfsNaoVinculados(): array {
         $conn = Database::getConnection();
         $sqlSelect = "
