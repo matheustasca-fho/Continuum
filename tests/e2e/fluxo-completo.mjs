@@ -1,6 +1,6 @@
 // E2E do fluxo completo do CONTINUUM contra a API real (docker compose up, porta 8000).
 // Uso: node tests/e2e/fluxo-completo.mjs [baseUrl]
-// Cria dados fictícios (CPF/CNPJ válidos gerados) no banco configurado no .env.
+// Cria dados fictícios (CPF/CNPJ válidos gerados) no banco do docker compose.
 // Cobre: empresa -> doador/doações -> lote -> designer (reserva, R1, recebimento, finalização)
 //        -> revisão com checklist -> QR/peça pública, além de cenários de concorrência.
 

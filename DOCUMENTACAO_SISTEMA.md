@@ -167,11 +167,10 @@ flowchart TD
 ### 3.1. Subindo o Back-End (Docker)
 
 ```powershell
-cp .env.example .env   # só na primeira vez
 docker compose up -d
 ```
 
-A API responderá em `http://localhost:8000/api`. O banco Oracle roda no container `continuum_oracle`; na primeira subida (volume `oracle_data` vazio) ele aplica `backend/src/database/schema.sql` e `seed.sql` automaticamente (leva alguns minutos). A porta 1521 fica só em `127.0.0.1`. Para recriar o banco do zero: `docker compose down -v && docker compose up -d`.
+A API responderá em `http://localhost:8000/api`. As variáveis de ambiente ficam direto no `docker-compose.yml` (sem `.env`). O banco Oracle roda no container `continuum_oracle`; na primeira subida (volume `oracle_data` vazio) ele aplica `backend/src/database/schema.sql` e `seed.sql` automaticamente (leva alguns minutos). A porta 1521 fica só em `127.0.0.1`. Para recriar o banco do zero: `docker compose down -v && docker compose up -d`.
 
 ### 3.2. Servindo o Front-End
 

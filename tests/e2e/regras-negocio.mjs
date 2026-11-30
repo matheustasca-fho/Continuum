@@ -1,6 +1,6 @@
 // E2E das regras de negócio do AGENTS.md (seções 3 e 4) que o fluxo-completo.mjs não cobre.
 // Uso: node tests/e2e/regras-negocio.mjs [baseUrl]   (API real: docker compose up, porta 8000)
-// Cria dados fictícios no banco do .env. Cada bloco indica a regra testada.
+// Cria dados fictícios no banco do docker compose. Cada bloco indica a regra testada.
 
 import { req, gerarCpf, gerarCnpj, BASE } from "../lib/api.mjs";
 
