@@ -42,7 +42,7 @@ class Notificacoes {
             }
         }
 
-        $novoId = 'NOTIF-' . (count($state['notificacoes']) + 1) . '-' . substr(md5($chaveUnica . microtime(true)), 0, 6);
+        $novoId = 'NOTIF-' . uniqid('', true) . '-' . substr(md5($chaveUnica), 0, 6);
         $notif = [
             'id'                 => $novoId,
             'chaveUnica'         => $chaveUnica,
@@ -84,5 +84,33 @@ class Notificacoes {
         }
 
         return array_values($filtradas);
+    }
+
+    /** Notificações do usuário logado, mais recentes primeiro. */
+    public static function listarDaSessao(array $sessao, ?string $tipo = null): array {
+        $lista = self::listar((string)($sessao['perfil'] ?? ''), (string)($sessao['id'] ?? ''), $tipo);
+        usort($lista, fn($a, $b) => strcmp((string)$b['criadoEm'], (string)$a['criadoEm']));
+        return $lista;
+    }
+
+    /** Marca como lida uma notificação ($id) ou todas (null) do usuário logado; retorna quantas mudaram. */
+    public static function marcarLidas(array $sessao, ?string $id = null): int {
+        $minhas = [];
+        foreach (self::listar((string)($sessao['perfil'] ?? ''), (string)($sessao['id'] ?? '')) as $n) {
+            $minhas[$n['id']] = true;
+        }
+        $state = Auth::getState();
+        $alteradas = 0;
+        foreach ($state['notificacoes'] as &$n) {
+            if (isset($minhas[$n['id']]) && empty($n['lida']) && ($id === null || $n['id'] === $id)) {
+                $n['lida'] = true;
+                $alteradas++;
+            }
+        }
+        unset($n);
+        if ($alteradas > 0) {
+            Auth::saveState($state);
+        }
+        return $alteradas;
     }
 }

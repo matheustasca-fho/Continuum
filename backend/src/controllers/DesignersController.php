@@ -122,35 +122,6 @@ class DesignersController {
     }
 
     /**
-     * PUT /api/designers/me/favoritos/{loteId}
-     */
-    public function alternarFavorito($data) {
-        try {
-            Auth::exigirAutenticacao(['designer']);
-            $loteId = (string)($data['loteId'] ?? '');
-            if ($loteId === '') {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'erro' => 'ID do lote é obrigatório.', 'message' => 'ID do lote é obrigatório.']);
-                return;
-            }
-            $favoritos = Designers::alternarFavorito($loteId);
-            http_response_code(200);
-            echo json_encode([
-                'status' => 'success',
-                'data'   => $favoritos
-            ]);
-        } catch (Throwable $e) {
-            http_response_code(500);
-            echo json_encode([
-                'status'  => 'error',
-                'erro'    => 'Erro ao atualizar favoritos.',
-                'message' => 'Erro ao atualizar favoritos.',
-                'detail'  => $e->getMessage()
-            ]);
-        }
-    }
-
-    /**
      * GET /api/designers/{id}/lotes
      */
     public function listarMeusLotes($params) {

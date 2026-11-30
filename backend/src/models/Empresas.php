@@ -48,13 +48,8 @@ class Empresas {
         $nomeFantasia = $row['NM_FANTASIA'] ?? '';
         $cepVal = trim($row['CEP'] ?? '');
 
-        if ($cepVal === '20040002' || $digits === '11444777000161') {
-            $ufEfetiva     = $meta['uf'] ?? 'RJ';
-            $cidadeEfetiva = $meta['cidade'] ?? 'Rio de Janeiro';
-        } else {
-            $ufEfetiva     = $meta['uf'] ?? ($row['UF'] ?: 'SP');
-            $cidadeEfetiva = $meta['cidade'] ?? ($row['CIDADE'] ?: 'São Paulo');
-        }
+        $ufEfetiva     = $meta['uf'] ?? ($row['UF'] ?: 'SP');
+        $cidadeEfetiva = $meta['cidade'] ?? ($row['CIDADE'] ?: 'São Paulo');
 
         return [
             'id'                    => $digits ?: $cnpj,
@@ -245,8 +240,8 @@ class Empresas {
         }
 
         $cepRaw   = (string)($dadosEmpresa['cep'] ?? '01310000');
-        $ufIn     = strtoupper(trim((string)($dadosEmpresa['uf'] ?? (Auth::onlyDigits($cepRaw) === '20040002' ? 'RJ' : 'SP'))));
-        $cidadeIn = trim((string)($dadosEmpresa['cidade'] ?? (Auth::onlyDigits($cepRaw) === '20040002' ? 'Rio de Janeiro' : 'São Paulo')));
+        $ufIn     = strtoupper(trim((string)($dadosEmpresa['uf'] ?? 'SP')));
+        $cidadeIn = trim((string)($dadosEmpresa['cidade'] ?? 'São Paulo'));
         $cep = Enderecos::garantirCep(
             $cepRaw,
             (string)($dadosEmpresa['logradouro'] ?? ''),
@@ -383,7 +378,8 @@ class Empresas {
                 'perfil'    => 'ADMIN',
                 'ativo'     => true,
             ];
-            Auth::setSessao('empresa', [
+            // Devolve a sessão (com token) para o front logar o criador como ADMIN.
+            $empresaFormatada['sessao'] = Auth::setSessao('empresa', [
                 'perfil'         => 'empresa',
                 'id'             => $cnpj,
                 'empresaId'      => $cnpj,

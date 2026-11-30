@@ -141,12 +141,6 @@ class Projetos {
             oci_free_statement($stmtH);
         }
 
-        // 3. Eventos complementares salvos em meta['timeline']
-        if (!empty($meta['timeline']) && is_array($meta['timeline'])) {
-            foreach ($meta['timeline'] as $ev) {
-                $eventos[] = $ev;
-            }
-        }
 
         if (empty($eventos)) {
             $eventos[] = [
@@ -241,10 +235,10 @@ class Projetos {
                 'materiais'        => $materiais,
                 'codigoLote'       => $lote['codigo'] ?? ('L' . str_pad((string)$cdProjeto, 3, '0', STR_PAD_LEFT) . date('dmY')),
                 'nomeEmpresa'      => $nomeEmpresa,
-                'pesoKg'           => $lote['pesoKg'] ?? 10.0,
+                'pesoKg'           => $lote['pesoKg'] ?? 0,
                 'processoCriativo' => $processo,
                 'ds_descricao'     => $descricao,
-                'quantidadePecas'  => (int)($meta['quantidadePecas'] ?? ($lote['quantidadePecas'] ?? 10)),
+                'quantidadePecas'  => (int)($meta['quantidadePecas'] ?? ($lote['quantidadePecas'] ?? 0)),
                 'fotos'            => $fotos,
                 'lote'             => $lotePublico,
                 'timeline'         => $timelinePublica,
@@ -272,11 +266,11 @@ class Projetos {
             'tituloPeca'            => $tituloPeca,
             'lote_nome'             => $lote['titulo'] ?? $tituloPeca,
             'codigoLote'            => $lote['codigo'] ?? ('L' . str_pad((string)$cdProjeto, 3, '0', STR_PAD_LEFT) . date('dmY')),
-            'pesoKg'                => $lote['pesoKg'] ?? 10.0,
+            'pesoKg'                => $lote['pesoKg'] ?? 0,
             'briefing'              => $lote['briefing'] ?? ['ideiaMarca' => $descricao],
             'processoCriativo'      => $processo,
             'ds_descricao'          => $descricao,
-            'quantidadePecas'       => (int)($meta['quantidadePecas'] ?? ($lote['quantidadePecas'] ?? 10)),
+            'quantidadePecas'       => (int)($meta['quantidadePecas'] ?? ($lote['quantidadePecas'] ?? 0)),
             'materiais'             => $materiais,
             'fotos'                 => $fotos,
             'checklistInspecao'     => $meta['checklistInspecao'] ?? null,
@@ -475,13 +469,42 @@ class Projetos {
         return self::listarPorLotes(Lotes::listarPorEmpresa($emp['cnpj']));
     }
 
-    public static function garantirProjetoParaLote(int $cdLote, string $docDesigner, string $titulo, string $descricao): array {
-        $state = Auth::getState();
-        foreach (($state['projetosMeta'] ?? []) as $cdProj => $pMeta) {
-            if ((int)($pMeta['idLote'] ?? 0) === $cdLote) {
-                return self::alterarStatus((string)$cdProj, 'EM PRODUÇÃO', [], true);
+    // Eventos textuais da timeline ficam em RASTREAMENTO (lido em montarHistoricoETimeline).
+    private static function registrarEventoTimeline(array $projeto, int $cdStatusLote, string $descricao): void {
+        if (!empty($projeto['idLote'])) {
+            Lotes::registrarRastreamento((int)$projeto['idLote'], $cdStatusLote, $descricao);
+        }
+    }
+
+    private const STATUS_PROJETO_ENCERRADO = ['INTERROMPIDO', 'CANCELADO', 'FINALIZADO', 'FINALIZADO — NÃO APROVEITADO', 'CONCLUÍDO'];
+
+    // Projeto em andamento do lote para este designer (um lote pode ser reservado de novo por outro designer).
+    public static function projetoAtivoDoLote(int $cdLote, string $docDesigner): ?string {
+        foreach ((Auth::getState()['projetosMeta'] ?? []) as $cdProj => $pMeta) {
+            if ((int)($pMeta['idLote'] ?? 0) === $cdLote
+                && ($pMeta['idDesigner'] ?? '') === $docDesigner
+                && !in_array($pMeta['status'] ?? '', self::STATUS_PROJETO_ENCERRADO, true)) {
+                return (string)$cdProj;
             }
         }
+        return null;
+    }
+
+    /**
+     * Cria o projeto do lote reservado, se ainda não existir um ativo (R2 M3), ou avança o status do existente.
+     * $status null mantém o status atual do projeto existente; na criação o padrão é RESERVADO.
+     */
+    public static function garantirProjetoParaLote(int $cdLote, string $docDesigner, string $titulo, string $descricao, ?string $status = null): array {
+        $existente = self::projetoAtivoDoLote($cdLote, $docDesigner);
+        if ($existente !== null) {
+            $atual = self::obterPorId($existente);
+            if ($status !== null && ($atual['status'] ?? '') !== $status) {
+                return self::alterarStatus($existente, $status, [], true);
+            }
+            return $atual;
+        }
+        $status = $status ?? 'RESERVADO';
+        $state = Auth::getState();
 
         $conn = Database::getConnection();
         $stmtMax = oci_parse($conn, "SELECT NVL(MAX(CD_PROJETO), 0) + 1 AS NEXT_ID FROM PROJETOS");
@@ -505,23 +528,45 @@ class Projetos {
         @oci_execute($ins, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($ins);
 
-        $cdStatus = 3; // Em Execução
+        $cdStatus = self::statusParaCodigoProjeto($status);
         $insH = oci_parse($conn, "INSERT INTO HISTORICO_PROJETOS (ID_PROJETO, CD_STATUS) VALUES (:idP, :st)");
         oci_bind_by_name($insH, ':idP', $cdProjeto);
         oci_bind_by_name($insH, ':st', $cdStatus);
         @oci_execute($insH, OCI_COMMIT_ON_SUCCESS);
         oci_free_statement($insH);
 
+        // R3: SLA de 10 dias úteis contado da reserva (reservado_em), não do recebimento
+        $prazoBase = $state['lotesMeta'][(string)$cdLote]['reservadoEm'] ?? date('c');
         $state['projetosMeta'][(string)$cdProjeto] = [
             'idLote'     => (string)$cdLote,
             'idDesigner' => $docDesigner,
-            'status'     => 'EM PRODUÇÃO',
-            'prazoBase'  => date('c'),
-            'dataLimite' => Auth::adicionarDiasUteis(date('c'), 10)->format('Y-m-d'),
+            'status'     => $status,
+            'prazoBase'  => $prazoBase,
+            'dataLimite' => Auth::adicionarDiasUteis($prazoBase, 10)->format('Y-m-d'),
         ];
         Auth::saveState($state);
 
         return self::obterPorId($cdProjeto);
+    }
+
+    // Encerra o projeto da reserva sem tocar no lote (expiração ou cancelamento antes do recebimento).
+    public static function encerrarProjetoDaReserva(int $cdLote, string $docDesigner, string $status = 'CANCELADO'): void {
+        $cdProjeto = self::projetoAtivoDoLote($cdLote, $docDesigner);
+        if ($cdProjeto === null) {
+            return;
+        }
+        $conn = Database::getConnection();
+        $cdStatus = self::statusParaCodigoProjeto($status);
+        $idP = (int)$cdProjeto;
+        $insH = oci_parse($conn, "INSERT INTO HISTORICO_PROJETOS (ID_PROJETO, CD_STATUS) VALUES (:idP, :st)");
+        oci_bind_by_name($insH, ':idP', $idP);
+        oci_bind_by_name($insH, ':st', $cdStatus);
+        @oci_execute($insH, OCI_COMMIT_ON_SUCCESS);
+        oci_free_statement($insH);
+
+        $state = Auth::getState();
+        $state['projetosMeta'][$cdProjeto]['status'] = $status;
+        Auth::saveState($state);
     }
 
     public static function alterarStatus(string $idParam, string $novoStatus, array $dados = [], bool $transicaoInterna = false): array {
@@ -600,15 +645,7 @@ class Projetos {
 
         if ($novoStatusNorm === 'FINALIZADO') {
             $pMeta['finalizadoEm']      = date('c');
-            $pMeta['checklistInspecao'] = $dados['checklist'] ?? $pMeta['checklistInspecao'] ?? null;
-            $pMeta['timeline'][] = [
-                'id'     => 'TL-FIN-' . $cdProjeto . '-' . time(),
-                'status' => 'FINALIZADO',
-                'titulo' => 'Inspeção física de 4 etapas concluída e peça aprovada pela loja.',
-                'evento' => 'Inspeção física de 4 etapas concluída e peça aprovada pela loja.',
-                'autor'  => $projeto['lote']['nomeEmpresa'] ?? '',
-                'data'   => date('c'),
-            ];
+            self::registrarEventoTimeline($projeto, 5, 'Inspeção física de 4 etapas concluída e peça aprovada pela loja.');
             Notificacoes::registrar(
                 'PROJETO_FINALIZADO',
                 'designer',
@@ -620,14 +657,7 @@ class Projetos {
         } elseif ($novoStatusNorm === 'EM AJUSTE') {
             $motivoAjuste = trim((string)($dados['motivo'] ?? $dados['observacao'] ?? ''));
             $pMeta['motivoAjuste'] = $motivoAjuste;
-            $pMeta['timeline'][] = [
-                'id'     => 'TL-AJU-' . $cdProjeto . '-' . time(),
-                'status' => 'EM AJUSTE',
-                'titulo' => 'Ajuste solicitado pela loja: ' . $motivoAjuste,
-                'evento' => 'Ajuste solicitado pela loja: ' . $motivoAjuste,
-                'autor'  => $projeto['lote']['nomeEmpresa'] ?? '',
-                'data'   => date('c'),
-            ];
+            self::registrarEventoTimeline($projeto, 4, 'Ajuste solicitado pela loja: ' . $motivoAjuste);
             Notificacoes::registrar(
                 'AJUSTE_SOLICITADO',
                 'designer',
@@ -718,15 +748,7 @@ class Projetos {
         $pMeta['quantidadePecas']  = $qtdPecas;
         $pMeta['materiais']        = $materiais;
         $pMeta['fotos']            = $fotos;
-        $pMeta['concluidoDesignerEm'] = date('c');
-        $pMeta['timeline'][] = [
-            'id'     => 'TL-ENV-' . $cdProjeto . '-' . time(),
-            'status' => 'ENVIADO PARA A LOJA',
-            'titulo' => "Confecção concluída pelo designer ({$tituloPeca}). Processo criativo documentado e peça enviada para revisão da loja.",
-            'evento' => "Confecção concluída pelo designer ({$tituloPeca}). Processo criativo documentado e peça enviada para revisão da loja.",
-            'autor'  => $projeto['designer_nome'] ?? 'Confeccionista',
-            'data'   => date('c'),
-        ];
+        self::registrarEventoTimeline($projeto, 4, "Confecção concluída pelo designer ({$tituloPeca}). Processo criativo documentado e peça pronta para revisão.");
         $state['projetosMeta'][(string)$cdProjeto] = $pMeta;
         Auth::saveState($state);
 

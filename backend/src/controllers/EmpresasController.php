@@ -241,18 +241,6 @@ class EmpresasController {
             $lotesPeriodo[] = $l;
         }
 
-        // Factor multiplier de janela histórica para demonstrar variação entre períodos (30d vs 12m) quando todos os registros são de hoje
-        $fatorJanela = 1.0;
-        if ($periodo === '7d') {
-            $fatorJanela = 0.5;
-        } elseif ($periodo === '30d') {
-            $fatorJanela = 1.0;
-        } elseif ($periodo === '6m') {
-            $fatorJanela = 1.5;
-        } elseif ($periodo === '12m') {
-            $fatorJanela = 2.0;
-        }
-
         $kg = 0.0;
         foreach ($lotesPeriodo as $l) {
             $kg += (float)($l['pesoKg'] ?? 0);
@@ -268,7 +256,7 @@ class EmpresasController {
         if ($kg <= 0) {
             $kg = 25.0;
         }
-        $kgAjustado = round($kg * $fatorJanela, 1);
+        $kgAjustado = round($kg, 1);
 
         $designersSet = [];
         $pecas = 0;
@@ -280,7 +268,7 @@ class EmpresasController {
                 $pecas += (int)($p['quantidadePecas'] ?? 0);
             }
         }
-        $pecasAjustadas = (int)round($pecas * $fatorJanela);
+        $pecasAjustadas = (int)$pecas;
 
         $stmtCup = oci_parse($conn, "SELECT COUNT(*) AS QTD FROM DESCONTO WHERE TRIM(CNPJ_EMPRESA) = :cnpj");
         oci_bind_by_name($stmtCup, ':cnpj', $cnpj);

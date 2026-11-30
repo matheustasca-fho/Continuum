@@ -3,8 +3,6 @@
 require_once __DIR__ . '/../config/Database.php';
 
 class Auth {
-    private const STATE_FILE = '/tmp/continuum_runtime_state.json';
-
     // Fatores de conversão ambiental centralizados (AN-15 / BE-16 / BE-22)
     public const FATOR_AGUA_LITROS_POR_KG = 80.0;
     public const FATOR_CO2_KG_POR_KG      = 2.5;
@@ -153,64 +151,389 @@ class Auth {
         return $dt;
     }
 
+    // Estado de domínio persistido em colunas do Oracle (migração database/migracao_estado_no_banco.sql).
+    // [tabela, coluna-chave, chave numérica?, campo => [coluna, tipo, tamanho]]
+    // Tipos: s texto, n número, b booleano (0/1), l lista separada por vírgula, c CLOB, cl lista em CLOB (uma por linha).
+    // Campo com ponto (briefing.ideiaMarca) é subcampo de objeto. Campos fora do mapa não são persistidos.
+    private const SECOES = [
+        'lotesMeta' => ['LOTES', 'CD_LOTE', true, [
+            'empresaId'                  => ['CNPJ_EMPRESA', 's', 14],
+            'codigo'                     => ['CD_CODIGO', 's', 30],
+            'titulo'                     => ['NM_TITULO', 's', 150],
+            'status'                     => ['DS_STATUS', 's', 40],
+            'quantidadePecas'            => ['QT_PECAS', 'n'],
+            'briefing.ideiaMarca'        => ['DS_IDEIA_MARCA', 's', 500],
+            'briefing.expectativa'       => ['DS_EXPECTATIVA', 's', 500],
+            'briefing.liberdadeCriativa' => ['DS_LIBERDADE_CRIATIVA', 's', 500],
+            'briefing.prazoProducaoDias' => ['QT_PRAZO_PRODUCAO_DIAS', 'n'],
+            'cartilhaPadrao.versao'      => ['VR_CARTILHA', 's', 10],
+            'cartilhaPadrao.conteudo'    => ['DS_CARTILHA', 's', 2000],
+            'cartilhaPadrao.atualizadoEm'=> ['DT_CARTILHA', 's', 40],
+            'criadoEm'                   => ['DT_CRIACAO', 's', 40],
+            'designerId'                 => ['CPF_CNPJ_CONFECCIONISTA', 's', 18],
+            'tipoLogistica'              => ['TP_LOGISTICA', 's', 20],
+            'reservadoEm'                => ['DT_RESERVA', 's', 40],
+            'dataLimite'                 => ['DT_LIMITE_RETIRADA', 's', 40],
+            'entregaRegistrada'          => ['SN_ENTREGA_REGISTRADA', 'b'],
+            'retiradaConfirmadaEm'       => ['DT_RETIRADA', 's', 40],
+            'codigoRastreio'             => ['CD_RASTREIO', 's', 50],
+            'dataEnvio'                  => ['DT_ENVIO', 's', 40],
+            'recebidoEm'                 => ['DT_RECEBIMENTO', 's', 40],
+            'prazoProducao'              => ['DT_PRAZO_PRODUCAO', 's', 40],
+            'cancelamento.motivo'        => ['DS_MOTIVO_CANCELAMENTO', 's', 200],
+            'cancelamento.data'          => ['DT_CANCELAMENTO', 's', 40],
+        ]],
+        'projetosMeta' => ['PROJETOS', 'CD_PROJETO', true, [
+            'idLote'           => ['CD_LOTE', 's', 20],
+            'idDesigner'       => ['CPF_CNPJ_CONFECCIONISTA', 's', 18],
+            'status'           => ['DS_STATUS', 's', 40],
+            'prazoBase'        => ['DT_PRAZO_BASE', 's', 40],
+            'dataLimite'       => ['DT_LIMITE', 's', 40],
+            'tituloPeca'       => ['NM_PROJETO', 's', 100],
+            'descricao'        => ['DS_PROJETO', 's', 500],
+            'processoCriativo' => ['DS_PROCESSO_CRIATIVO', 's', 1000],
+            'quantidadePecas'  => ['QT_PECAS', 'n'],
+            'materiais'        => ['DS_MATERIAIS', 'l', 500],
+            'fotos'            => ['DS_FOTOS', 'cl'],
+            'motivoAjuste'     => ['DS_MOTIVO_AJUSTE', 's', 500],
+            'finalizadoEm'     => ['DT_FINALIZACAO', 's', 40],
+        ]],
+        'designersMeta' => ['CONFECCIONISTA', 'CPF_CNPJ', false, [
+            'telefone'               => ['TELEFONE', 's', 20],
+            'nomeProfissional'       => ['NM_PROFISSIONAL', 's', 150],
+            'especialidades'         => ['DS_ESPECIALIDADES', 'l', 500],
+            'consentimentoUsoImagem' => ['SN_USO_IMAGEM', 'b'],
+            'nota'                   => ['NR_NOTA', 'n'],
+            'restricaoAtiva'         => ['SN_RESTRICAO', 'b'],
+            'capacidadeProducao'     => ['QT_CAPACIDADE', 'n'],
+            'foto'                   => ['DS_FOTO', 'c'],
+        ]],
+        'empresasMeta' => ['EMPRESA', 'CNPJ', false, [
+            'razaoSocial'                 => ['RAZAO_SOCIAL', 's', 150],
+            'horarioRetirada'             => ['DS_HORARIO_RETIRADA', 's', 100],
+            'frete'                       => ['DS_FRETE', 's', 200],
+            'cartilhaPadrao.versao'       => ['VR_CARTILHA', 's', 10],
+            'cartilhaPadrao.conteudo'     => ['DS_CARTILHA', 's', 2000],
+            'cartilhaPadrao.atualizadoEm' => ['DT_CARTILHA', 's', 40],
+            'bandeiraCartao'              => ['DS_BANDEIRA_CARTAO', 's', 30],
+            'ultimos4Digitos'             => ['NR_FINAL_CARTAO', 's', 4],
+        ]],
+        'doadoresMeta' => ['DOADOR', 'CPF', false, [
+            'frequenciaDisponibilidade' => ['DS_FREQUENCIA', 's', 20],
+            'volumeMensalKg'            => ['NR_VOLUME_MENSAL_KG', 'n'],
+            'tiposResiduo'              => ['DS_TIPOS_RESIDUO', 'l', 500],
+            'foto'                      => ['DS_FOTO', 'c'],
+        ]],
+        'doacoesMeta' => ['DOACAO', 'ID_DOACAO', true, [
+            'statusContagem' => ['ST_CONTAGEM', 's', 20],
+        ]],
+    ];
+
+    private const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
     private static function defaultState(): array {
-        return [
-            'sessaoAtual'      => null,
-            'sessaoPorPerfil'  => [],
-            'tokens'           => [],
-            'tokensRevogados'  => [],
-            'passwordHashes'   => [],
-            'favoritos'        => [],
-            'lotesMeta'        => [],
-            'empresasMeta'     => [],
-            'projetosMeta'     => [],
-            'designersMeta'    => [],
-            'doacoesMeta'      => [],
-            'cuponsMeta'       => [],
-            'cuponsUtilizados' => [],
-            'notificacoes'     => [],
-        ];
+        $state = ['cuponsMeta' => [], 'cuponsUtilizados' => [], 'notificacoes' => []];
+        foreach (array_keys(self::SECOES) as $secao) {
+            $state[$secao] = [];
+        }
+        return $state;
     }
 
-    // Memo por requisição: o arquivo de estado pode passar de 300 KB (fotos em base64) e
-    // era relido a cada linha de lote/projeto. Invalidado em saveState, único ponto de escrita.
+    // Memo por requisição (getState é chamado a cada linha de lote/projeto) e snapshot do que veio do
+    // banco: saveState grava só as linhas que mudaram, então requisições paralelas não se sobrescrevem.
     private static ?array $stateMemo = null;
+    private static array $stateSnapshot = [];
+
+    private static function consultar(string $sql, array $binds = []): array {
+        $conn = Database::getConnection();
+        $stmt = oci_parse($conn, $sql);
+        foreach ($binds as $k => $v) {
+            oci_bind_by_name($stmt, $k, $binds[$k]);
+        }
+        oci_execute($stmt);
+        $rows = [];
+        while ($row = oci_fetch_array($stmt, OCI_ASSOC | OCI_RETURN_NULLS | OCI_RETURN_LOBS)) {
+            $rows[] = $row;
+        }
+        oci_free_statement($stmt);
+        return $rows;
+    }
+
+    // Executa um comando; $clobs são binds gravados como CLOB (fotos em base64 passam de 4000 bytes).
+    private static function executar(string $sql, array $binds = [], array $clobs = []): bool {
+        $conn = Database::getConnection();
+        $stmt = oci_parse($conn, $sql);
+        foreach ($binds as $k => $v) {
+            oci_bind_by_name($stmt, $k, $binds[$k]);
+        }
+        $lobs = [];
+        foreach ($clobs as $k => $texto) {
+            $lob = oci_new_descriptor($conn, OCI_D_LOB);
+            oci_bind_by_name($stmt, $k, $lob, -1, OCI_B_CLOB);
+            $lob->writeTemporary((string)$texto, OCI_TEMP_CLOB);
+            $lobs[] = $lob;
+        }
+        $ok = @oci_execute($stmt, OCI_COMMIT_ON_SUCCESS);
+        if (!$ok) {
+            error_log('[Auth::estado] ' . (oci_error($stmt)['message'] ?? 'erro') . ' | ' . substr($sql, 0, 120));
+        }
+        foreach ($lobs as $lob) {
+            $lob->close();
+            $lob->free();
+        }
+        oci_free_statement($stmt);
+        return $ok;
+    }
+
+    // Retorna [existe, valor]: campo ausente não é gravado; null explícito limpa a coluna.
+    private static function lerCampo(array $meta, string $campo): array {
+        $v = $meta;
+        foreach (explode('.', $campo) as $parte) {
+            if (!is_array($v) || !array_key_exists($parte, $v)) {
+                return [false, null];
+            }
+            $v = $v[$parte];
+        }
+        return [true, $v];
+    }
+
+    private static function gravarCampo(array &$meta, string $campo, $valor): void {
+        $ref = &$meta;
+        foreach (explode('.', $campo) as $parte) {
+            if (!isset($ref[$parte]) || !is_array($ref[$parte])) {
+                $ref[$parte] = $ref[$parte] ?? [];
+            }
+            $ref = &$ref[$parte];
+        }
+        $ref = $valor;
+    }
 
     public static function getState(): array {
         if (self::$stateMemo !== null) {
             return self::$stateMemo;
         }
-        if (!file_exists(self::STATE_FILE)) {
-            return self::$stateMemo = self::defaultState();
+        $state = self::defaultState();
+
+        foreach (self::SECOES as $secao => [$tabela, $chave, , $mapa]) {
+            $cols = array_unique(array_column($mapa, 0));
+            $filtro = implode(' OR ', array_map(fn($c) => "$c IS NOT NULL", $cols));
+            foreach (self::consultar("SELECT $chave, " . implode(', ', $cols) . " FROM $tabela WHERE $filtro") as $row) {
+                $meta = [];
+                foreach ($mapa as $campo => [$col, $tipo]) {
+                    $v = $row[$col];
+                    if ($v === null) {
+                        continue;
+                    }
+                    switch ($tipo) {
+                        case 'n':  $v = (float)$v == (int)$v ? (int)$v : (float)$v; break;
+                        case 'b':  $v = (int)$v === 1; break;
+                        case 'l':  $v = array_values(array_filter(explode(',', (string)$v), 'strlen')); break;
+                        case 'cl': $v = array_values(array_filter(explode("\n", (string)$v), 'strlen')); break;
+                        default:   $v = $tipo === 'c' ? (string)$v : trim((string)$v);
+                    }
+                    self::gravarCampo($meta, $campo, $v);
+                }
+                $state[$secao][trim((string)$row[$chave])] = $meta;
+            }
         }
-        $raw = @file_get_contents(self::STATE_FILE);
-        $data = $raw ? json_decode($raw, true) : null;
-        return self::$stateMemo = is_array($data) ? array_merge(self::defaultState(), $data) : self::defaultState();
+
+        // Doações vinculadas ao lote vêm de DOACAO.ID_LOTE
+        foreach (self::consultar('SELECT ID_LOTE, ID_DOACAO FROM DOACAO WHERE ID_LOTE IS NOT NULL ORDER BY ID_DOACAO') as $row) {
+            $cd = trim((string)$row['ID_LOTE']);
+            if (isset($state['lotesMeta'][$cd])) {
+                $state['lotesMeta'][$cd]['doacoesVinculadas'][] = 'DOA-' . $row['ID_DOACAO'];
+            }
+        }
+        // Checklist de inspeção: só se chega a FINALIZADO com os 4 itens marcados (Projetos::alterarStatus)
+        foreach ($state['projetosMeta'] as $cd => $p) {
+            if (($p['status'] ?? '') === 'FINALIZADO') {
+                $state['projetosMeta'][$cd]['checklistInspecao'] = [true, true, true, true];
+            }
+        }
+        // Horários de funcionamento da loja (tabela HORARIO_FUNCIONAMENTO)
+        foreach (self::consultar('SELECT CNPJ_EMPRESA, NR_DIA_SEMANA, HR_ABERTURA, HR_FECHAMENTO FROM HORARIO_FUNCIONAMENTO ORDER BY CNPJ_EMPRESA, NR_DIA_SEMANA') as $row) {
+            $state['empresasMeta'][trim($row['CNPJ_EMPRESA'])]['horariosFuncionamento'][] = [
+                'diaSemana'  => self::DIAS_SEMANA[(int)$row['NR_DIA_SEMANA']] ?? (string)$row['NR_DIA_SEMANA'],
+                'abertura'   => $row['HR_ABERTURA'],
+                'fechamento' => $row['HR_FECHAMENTO'],
+            ];
+        }
+        // Cupons de ciclo: linhas de DESCONTO com CHAVE_CICLO (gravadas em Doadores::materializarCupomNoBanco)
+        $sqlCupom = "SELECT d.ID_DESCONTO, d.CD_CUPOM, d.CPF_DOADOR, d.CHAVE_CICLO, d.DT_CRIACAO, d.DT_UTILIZACAO,
+                            d.PORCENTAGEM, TO_CHAR(d.VALIDADE_CUPOM, 'YYYY-MM-DD') AS VALIDADE, TRIM(d.CNPJ_EMPRESA) AS CNPJ,
+                            e.NM_FANTASIA,
+                            (SELECT COUNT(*) FROM DOADOR_DESCONTO dd WHERE dd.CD_DESCONTO = d.ID_DESCONTO) AS VINCULADO
+                       FROM DESCONTO d LEFT JOIN EMPRESA e ON TRIM(e.CNPJ) = TRIM(d.CNPJ_EMPRESA)
+                      WHERE d.CHAVE_CICLO IS NOT NULL";
+        foreach (self::consultar($sqlCupom) as $row) {
+            $chaveCiclo = $row['CHAVE_CICLO'];
+            $idsDoacao  = explode('-', explode(':', $chaveCiclo)[1] ?? '');
+            $state['cuponsMeta'][$row['CPF_DOADOR']][$chaveCiclo] = [
+                'id'                => 'CUP-' . $row['ID_DESCONTO'],
+                'idDesconto'        => (int)$row['ID_DESCONTO'],
+                'chaveCiclo'        => $chaveCiclo,
+                'codigo'            => $row['CD_CUPOM'],
+                'empresaId'         => $row['CNPJ'],
+                'empresaNome'       => $row['NM_FANTASIA'] ?? '',
+                'cpfDoador'         => $row['CPF_DOADOR'],
+                'doadorId'          => $row['CPF_DOADOR'],
+                'percentual'        => (float)$row['PORCENTAGEM'],
+                'validade'          => $row['VALIDADE'],
+                'status'            => 'Ativo',
+                'doacoesVinculadas' => array_map(fn($id) => 'DOA-' . str_pad($id, 2, '0', STR_PAD_LEFT), $idsDoacao),
+                'materializadoBd'   => (int)$row['VINCULADO'] > 0,
+                'criadoEm'          => $row['DT_CRIACAO'],
+            ];
+            if ($row['DT_UTILIZACAO'] !== null) {
+                $state['cuponsUtilizados'][$row['CD_CUPOM']] = $row['DT_UTILIZACAO'];
+            }
+        }
+        foreach (self::consultar('SELECT * FROM NOTIFICACAO ORDER BY DT_CRIACAO, ID_NOTIFICACAO') as $row) {
+            $state['notificacoes'][] = [
+                'id'                 => $row['ID_NOTIFICACAO'],
+                'chaveUnica'         => $row['CHAVE_UNICA'],
+                'tipo'               => $row['TP_NOTIFICACAO'],
+                'destinatarioPerfil' => $row['PERFIL_DESTINATARIO'],
+                'destinatarioId'     => $row['ID_DESTINATARIO'],
+                'titulo'             => $row['DS_TITULO'],
+                'mensagem'           => $row['DS_MENSAGEM'],
+                'referenciaId'       => (string)$row['ID_REFERENCIA'],
+                'lida'               => (int)$row['SN_LIDA'] === 1,
+                'criadoEm'           => $row['DT_CRIACAO'],
+            ];
+        }
+
+        self::$stateSnapshot = $state;
+        return self::$stateMemo = $state;
     }
 
     public static function saveState(array $state): void {
-        if (file_exists(self::STATE_FILE)) {
-            $raw = @file_get_contents(self::STATE_FILE);
-            $onDisk = $raw ? json_decode($raw, true) : null;
-            if (is_array($onDisk) && !empty($onDisk['notificacoes'])) {
-                $existingByKey = [];
-                foreach (($onDisk['notificacoes'] ?? []) as $n) {
-                    $k = $n['id'] ?? ($n['chaveUnica'] ?? uniqid());
-                    $existingByKey[$k] = $n;
+        $antes = self::$stateSnapshot;
+        $mudou = fn($a, $b) => json_encode($a) !== json_encode($b);
+
+        foreach (self::SECOES as $secao => [$tabela, $chave, $chaveNum, $mapa]) {
+            foreach (($state[$secao] ?? []) as $id => $meta) {
+                if (!is_array($meta) || !$mudou($meta, $antes[$secao][$id] ?? null)) {
+                    continue;
                 }
-                foreach (($state['notificacoes'] ?? []) as $n) {
-                    $k = $n['id'] ?? ($n['chaveUnica'] ?? uniqid());
-                    $existingByKey[$k] = $n;
+                $sets = [];
+                $binds = [':k' => (string)$id];
+                $clobs = [];
+                $i = 0;
+                foreach ($mapa as $campo => [$col, $tipo]) {
+                    $tam = $mapa[$campo][2] ?? null;
+                    [$existe, $v] = self::lerCampo($meta, $campo);
+                    if (!$existe) {
+                        continue;
+                    }
+                    if ($v !== null) {
+                        switch ($tipo) {
+                            case 'b':  $v = $v ? 1 : 0; break;
+                            case 'n':  $v = is_numeric($v) ? (string)$v : null; break;
+                            case 'l':  $v = implode(',', array_map('strval', (array)$v)); break;
+                            case 'cl': $v = implode("\n", array_map('strval', (array)$v)); break;
+                            default:   $v = is_scalar($v) ? (string)$v : null;
+                        }
+                        if ($v !== null && $tam) {
+                            $v = mb_strcut((string)$v, 0, $tam, 'UTF-8'); // tamanho da coluna é em bytes
+                        }
+                    }
+                    if ($tipo === 'c' || $tipo === 'cl') {
+                        if ($v === null || $v === '') {
+                            $sets[] = "$col = NULL";
+                        } else {
+                            $sets[] = "$col = :c$i";
+                            $clobs[":c$i"] = $v;
+                        }
+                    } else {
+                        $sets[] = "$col = :c$i";
+                        $binds[":c$i"] = $v;
+                    }
+                    $i++;
                 }
-                $state['notificacoes'] = array_values($existingByKey);
+                if (!$sets) {
+                    continue;
+                }
+                if (!$sets) {
+                    continue;
+                }
+                $where = $chaveNum ? "$chave = :k" : "TRIM($chave) = :k";
+                self::executar("UPDATE $tabela SET " . implode(', ', $sets) . " WHERE $where", $binds, $clobs);
             }
         }
-        @file_put_contents(self::STATE_FILE, json_encode($state, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX);
+
+        foreach (($state['empresasMeta'] ?? []) as $cnpj => $meta) {
+            $horarios = $meta['horariosFuncionamento'] ?? null;
+            if ($horarios === null || !$mudou($horarios, $antes['empresasMeta'][$cnpj]['horariosFuncionamento'] ?? null)) {
+                continue;
+            }
+            self::executar('DELETE FROM HORARIO_FUNCIONAMENTO WHERE TRIM(CNPJ_EMPRESA) = :c', [':c' => (string)$cnpj]);
+            foreach ((array)$horarios as $h) {
+                $abre = substr((string)($h['abertura'] ?? ''), 0, 5);
+                $fecha = substr((string)($h['fechamento'] ?? ''), 0, 5);
+                if ($abre === '' || $fecha === '') {
+                    continue;
+                }
+                $dia = (string)($h['diaSemana'] ?? '');
+                $idx = array_search($dia, self::DIAS_SEMANA, true);
+                // "Segunda a sábado" (texto livre do cadastro) vira uma linha por dia útil + sábado
+                $dias = is_numeric($dia) ? [(int)$dia] : ($idx !== false ? [$idx] : [1, 2, 3, 4, 5, 6]);
+                foreach ($dias as $d) {
+                    self::executar(
+                        'INSERT INTO HORARIO_FUNCIONAMENTO (CNPJ_EMPRESA, NR_DIA_SEMANA, HR_ABERTURA, HR_FECHAMENTO) VALUES (:c, :d, :a, :f)',
+                        [':c' => (string)$cnpj, ':d' => $d, ':a' => $abre, ':f' => $fecha]
+                    );
+                }
+            }
+        }
+
+        // Cupons são gravados direto em DESCONTO na geração; aqui só se registra o uso (uma única vez).
+        foreach (($state['cuponsUtilizados'] ?? []) as $cod => $dt) {
+            if (!isset($antes['cuponsUtilizados'][$cod])) {
+                self::executar(
+                    'UPDATE DESCONTO SET DT_UTILIZACAO = :d WHERE CD_CUPOM = :c AND DT_UTILIZACAO IS NULL',
+                    [':c' => (string)$cod, ':d' => (string)$dt]
+                );
+            }
+        }
+
+        $notifAntes = [];
+        foreach (($antes['notificacoes'] ?? []) as $n) {
+            $notifAntes[$n['id'] ?? ''] = $n;
+        }
+        foreach (($state['notificacoes'] ?? []) as $n) {
+            $id = (string)($n['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            if (!isset($notifAntes[$id])) {
+                self::executar(
+                    'INSERT INTO NOTIFICACAO (ID_NOTIFICACAO, CHAVE_UNICA, TP_NOTIFICACAO, PERFIL_DESTINATARIO, ID_DESTINATARIO,
+                                              DS_TITULO, DS_MENSAGEM, ID_REFERENCIA, SN_LIDA, DT_CRIACAO)
+                     VALUES (:id, :ch, :tp, :pf, :dest, :tit, :msg, :ref, :lida, :dt)',
+                    [
+                        ':id' => $id, ':ch' => (string)($n['chaveUnica'] ?? ''), ':tp' => (string)($n['tipo'] ?? ''),
+                        ':pf' => (string)($n['destinatarioPerfil'] ?? ''), ':dest' => (string)($n['destinatarioId'] ?? ''),
+                        ':tit' => mb_strcut((string)($n['titulo'] ?? ''), 0, 200, 'UTF-8'),
+                        ':msg' => mb_strcut((string)($n['mensagem'] ?? ''), 0, 1000, 'UTF-8'),
+                        ':ref' => (string)($n['referenciaId'] ?? ''), ':lida' => empty($n['lida']) ? 0 : 1,
+                        ':dt' => (string)($n['criadoEm'] ?? date('c')),
+                    ]
+                );
+            } elseif (!empty($n['lida']) !== !empty($notifAntes[$id]['lida'])) {
+                self::executar('UPDATE NOTIFICACAO SET SN_LIDA = :l WHERE ID_NOTIFICACAO = :id', [':l' => empty($n['lida']) ? 0 : 1, ':id' => $id]);
+            }
+        }
+
+        // O próximo getState relê o banco, igual a uma nova requisição.
         self::$stateMemo = null;
     }
 
+    // Sessão sem armazenamento: o token identifica perfil + id e os dados são remontados do banco a cada requisição.
+    private static array $sessoesMemo = [];
+    private static bool $montandoSessao = false;
+
     public static function setSessao(string $perfil, array $sessaoData): array {
-        $state = self::getState();
         $idRef = $sessaoData['usuario']['id']
             ?? $sessaoData['usuarioEmpresa']['id']
             ?? $sessaoData['empresaId']
@@ -220,25 +543,16 @@ class Auth {
         if ($perfil === 'empresa' && empty($sessaoData['perfilEmpresa'])) {
             $sessaoData['perfilEmpresa'] = strtoupper($sessaoData['usuarioEmpresa']['perfil'] ?? 'ADMIN');
         }
-
-        $state['sessaoAtual'] = $sessaoData;
-        $state['sessaoPorPerfil'][$perfil] = $sessaoData;
-        $state['tokens'][$token] = $sessaoData;
-        unset($state['tokensRevogados'][$token]);
-        self::saveState($state);
+        self::$sessoesMemo[$token] = $sessaoData;
         return $sessaoData;
     }
 
+    // Tokens não são guardados no servidor: o logout é o front descartar o token.
     public static function invalidarSessao(?string $token = null): void {
-        $state = self::getState();
         $tok = $token ?: self::obterTokenHeader();
         if ($tok) {
-            unset($state['tokens'][$tok]);
-            $state['tokensRevogados'][$tok] = true;
+            unset(self::$sessoesMemo[$tok]);
         }
-        $state['sessaoAtual'] = null;
-        $state['sessaoPorPerfil'] = [];
-        self::saveState($state);
     }
 
     public static function obterTokenHeader(): ?string {
@@ -254,69 +568,85 @@ class Auth {
     }
 
     public static function obterSessaoRequisicao(): ?array {
-        $state = self::getState();
         $token = self::obterTokenHeader();
-
-        if ($token !== null && $token !== '') {
-            if (!empty($state['tokensRevogados'][$token])) {
-                return null;
-            }
-            if (!empty($state['tokens'][$token])) {
-                return $state['tokens'][$token];
-            }
-            // Suporta tokens determinísticos no formato token-{perfil}-{id}
-            if (preg_match('/^token-(doador|designer|empresa)-(.+)$/i', $token, $m)) {
-                $p = strtolower($m[1]);
-                $id = trim($m[2]);
-                if ($p === 'doador') {
-                    return [
-                        'perfil'  => 'doador',
-                        'token'   => $token,
-                        'usuario' => ['id' => $id, 'cpf' => self::onlyDigits($id)],
-                    ];
-                }
-                if ($p === 'designer') {
-                    return [
-                        'perfil'  => 'designer',
-                        'token'   => $token,
-                        'usuario' => ['id' => $id, 'documento' => self::onlyDigits($id)],
-                    ];
-                }
-                if ($p === 'empresa') {
-                    return [
-                        'perfil'         => 'empresa',
-                        'token'          => $token,
-                        'empresaId'      => $id,
-                        'perfilEmpresa'  => 'ADMIN',
-                        'usuarioEmpresa' => ['id' => $id, 'empresaId' => $id, 'perfil' => 'ADMIN', 'ativo' => true],
-                    ];
-                }
-            }
+        if ($token === null || $token === '') {
             return null;
         }
+        if (array_key_exists($token, self::$sessoesMemo)) {
+            return self::$sessoesMemo[$token];
+        }
+        if (!preg_match('/^token-(doador|designer|empresa)-(.+)$/i', $token, $m)) {
+            return null;
+        }
+        // formatar() dos models pode consultar a sessão: evita recursão enquanto ela é montada
+        if (self::$montandoSessao) {
+            return null;
+        }
+        self::$montandoSessao = true;
+        try {
+            $sessao = self::montarSessao(strtolower($m[1]), trim($m[2]));
+        } finally {
+            self::$montandoSessao = false;
+        }
+        if ($sessao !== null) {
+            $sessao['token'] = $token;
+        }
+        return self::$sessoesMemo[$token] = $sessao;
+    }
 
-        if (!empty($state['sessaoAtual']) && is_array($state['sessaoAtual'])) {
-            return $state['sessaoAtual'];
+    // Mesmos dados que o AuthController::login monta, lidos do banco pelo id do token.
+    private static function montarSessao(string $perfil, string $id): ?array {
+        if ($perfil === 'doador') {
+            require_once __DIR__ . '/Doadores.php';
+            $row = Doadores::buscarPorCpfOuEmail($id);
+            if (!$row) {
+                return null;
+            }
+            $u = Doadores::formatar($row);
+            return ['perfil' => 'doador', 'id' => $u['cpf'], 'cpf' => $u['cpf'], 'nome' => $u['nome'], 'email' => $u['email'], 'usuario' => $u];
+        }
+        if ($perfil === 'designer') {
+            require_once __DIR__ . '/Designers.php';
+            $row = Designers::buscarPorDocumentoOuEmail($id);
+            if (!$row) {
+                return null;
+            }
+            $u = Designers::formatar($row, false);
+            return ['perfil' => 'designer', 'id' => $u['documento'], 'cpfCnpj' => $u['documento'], 'nome' => $u['nome'], 'email' => $u['email'], 'usuario' => $u];
         }
 
-        return null;
+        require_once __DIR__ . '/Empresas.php';
+        // Token de empresa carrega o ID_USUARIO; CNPJ (14 dígitos) resolve para o admin da empresa.
+        if (strlen(self::onlyDigits($id)) === 14) {
+            $row = Empresas::garantirAdminEmpresa($id);
+        } else {
+            $rows = self::consultar(
+                "SELECT ID_USUARIO, CNPJ_EMPRESA, NM_USUARIO, EMAIL, SENHA_HASH, TELEFONE, PERFIL, ST_ATIVO,
+                        TO_CHAR(DT_CRIACAO, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS DT_ISO
+                   FROM USUARIO_EMPRESA WHERE ID_USUARIO = :id",
+                [':id' => self::onlyDigits($id)]
+            );
+            $row = $rows[0] ?? null;
+        }
+        if (!$row || (int)($row['ST_ATIVO'] ?? 1) !== 1) {
+            return null;
+        }
+        $u = Empresas::formatarUsuario($row);
+        $cnpj = trim((string)$row['CNPJ_EMPRESA']);
+        return [
+            'perfil'         => 'empresa',
+            'id'             => $cnpj,
+            'empresaId'      => $cnpj,
+            'perfilEmpresa'  => strtoupper((string)($u['perfil'] ?? 'ADMIN')),
+            'usuarioEmpresa' => $u,
+            'usuario'        => $u,
+        ];
     }
 
     public static function getSessao(?string $perfil = null): ?array {
-        $reqSessao = self::obterSessaoRequisicao();
-        if ($reqSessao !== null) {
-            if ($perfil === null || ($reqSessao['perfil'] ?? null) === $perfil) {
-                return $reqSessao;
-            }
-        }
-        $state = self::getState();
-        if ($perfil !== null && !empty($state['sessaoPorPerfil'][$perfil])) {
-            return $state['sessaoPorPerfil'][$perfil];
-        }
-        if (!empty($state['sessaoAtual'])) {
-            if ($perfil === null || ($state['sessaoAtual']['perfil'] ?? null) === $perfil) {
-                return $state['sessaoAtual'];
-            }
+        $sessao = self::obterSessaoRequisicao();
+        if ($sessao !== null && ($perfil === null || ($sessao['perfil'] ?? null) === $perfil)) {
+            return $sessao;
         }
         return null;
     }
