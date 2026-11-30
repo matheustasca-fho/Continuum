@@ -25,8 +25,11 @@ flowchart LR
         DB["Singleton OCI8 (config/Database.php)"]
     end
 
-    subgraph Cloud["Oracle Cloud & Serviços Externos"]
-        ORACLE[("Oracle Autonomous DB (Schema DEV - 24 Tabelas)")]
+    subgraph DbContainer["Banco Container (Docker gvenzl/oracle-free:23-slim)"]
+        ORACLE[("Oracle Database Free (FREEPDB1, Schema DEV)")]
+    end
+
+    subgraph Cloud["Serviços Externos"]
         VIACEP["ViaCEP API (Consulta de CEP)"]
         BRASILAPI["BrasilAPI (Consulta de CNPJ)"]
     end
@@ -39,7 +42,7 @@ flowchart LR
     ROUTER --> CTRL
     CTRL --> MDL
     MDL --> DB
-    DB -- "Oracle Wallet (mTLS / OCI8)" --> ORACLE
+    DB -- "OCI8 (//oracle:1521/FREEPDB1, rede interna do compose)" --> ORACLE
     MDL -- "Fallback / Cache em CEP" --> VIACEP
     MDL -- "Consulta Cadastral" --> BRASILAPI
 ```
@@ -47,7 +50,7 @@ flowchart LR
 ### Estrutura de Diretórios
 
 * **Back-End (`/backend/src`)**
-  * `config/Database.php`: Conexão Singleton via `oci_connect` com suporte a Oracle Wallet (`TNS_ADMIN`) e definição automática do schema (`ALTER SESSION SET CURRENT_SCHEMA = DEV`).
+  * `config/Database.php`: Conexão Singleton via `oci_connect` no container `oracle` (`DB_SERVICE=//oracle:1521/FREEPDB1`) e definição automática do schema (`ALTER SESSION SET CURRENT_SCHEMA = DEV`).
   * `routes/Router.php`: Roteador HTTP com suporte aos verbos `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, precedência de rotas estáticas sobre rotas parametrizadas (`{id}` ou `:id`) e unificação de parâmetros de URL, query string e corpo JSON.
   * `public/index.php`: Ponto único de entrada da API, configuração de cabeçalhos CORS e registro das 44 rotas da aplicação.
   * `controllers/`: `AuthController.php`, `DoadoresController.php`, `DesignersController.php`, `EmpresasController.php`, `LotesController.php`, `ProjetosController.php`, `EnderecosController.php`, `SchemaController.php`.
@@ -164,10 +167,11 @@ flowchart TD
 ### 3.1. Subindo o Back-End (Docker)
 
 ```powershell
+cp .env.example .env   # só na primeira vez
 docker compose up -d
 ```
 
-A API responderá em `http://localhost:8000/api`.
+A API responderá em `http://localhost:8000/api`. O banco Oracle roda no container `continuum_oracle`; na primeira subida (volume `oracle_data` vazio) ele aplica `backend/src/database/schema.sql` e `seed.sql` automaticamente (leva alguns minutos). A porta 1521 fica só em `127.0.0.1`. Para recriar o banco do zero: `docker compose down -v && docker compose up -d`.
 
 ### 3.2. Servindo o Front-End
 
