@@ -10,9 +10,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-// Serializa as requisições (só trava, nenhum dado fica no disco): geração de IDs por MAX()+1 e o
-// ciclo ler-alterar-gravar do estado no Oracle (Auth::getState/saveState) não podem intercalar.
-// shortcut: trava de processo vale para 1 servidor; com vários, trocar por sequences/SELECT FOR UPDATE.
 $continuumReqLock = fopen(sys_get_temp_dir() . '/continuum_request.lock', 'c');
 if ($continuumReqLock) {
     flock($continuumReqLock, LOCK_EX);
@@ -39,7 +36,6 @@ $projetosController  = new ProjetosController();
 $enderecosController = new EnderecosController();
 $schemaController    = new SchemaController();
 
-// Autenticação e Sessão
 $router->add('POST',   '/api/auth/login',    [$authController, 'login']);
 $router->add('POST',   '/api/sessoes',       [$authController, 'login']);
 $router->add('POST',   '/api/auth/logout',   [$authController, 'logout']);
@@ -47,7 +43,6 @@ $router->add('DELETE', '/api/auth/logout',   [$authController, 'logout']);
 $router->add('DELETE', '/api/sessoes/atual', [$authController, 'logout']);
 $router->add('PATCH',  '/api/auth/senha',    [$authController, 'redefinirSenha']);
 
-// Doadores e Cupons
 $router->add('POST',  '/api/doadores',                        [$doadoresController, 'registrar']);
 $router->add('GET',   '/api/doadores',                        [$doadoresController, 'buscar']);
 $router->add('GET',   '/api/doadores/me',                     [$doadoresController, 'meuPerfil']);
@@ -59,7 +54,6 @@ $router->add('POST',  '/api/cupons/{codigo}/utilizacao',      [$doadoresControll
 $router->add('PATCH', '/api/cupons/{codigo}/utilizar',        [$doadoresController, 'utilizarCupom']);
 $router->add('POST',  '/api/jobs/limpar-cpfs-nao-vinculados', [$doadoresController, 'limparCpfsNaoVinculados']);
 
-// Designers / Confeccionistas
 $router->add('POST',  '/api/designers',                       [$designersController, 'registrar']);
 $router->add('GET',   '/api/designers/me',                    [$designersController, 'meuPerfil']);
 $router->add('PATCH', '/api/designers/{id}',                  [$designersController, 'atualizarPerfil']);
@@ -67,7 +61,6 @@ $router->add('GET',   '/api/designers/{id}/lotes',            [$designersControl
 $router->add('GET',   '/api/designers/{id}/projetos',         [$designersController, 'listarMeusProjetos']);
 $router->add('GET',   '/api/designers/{id}/dashboard',        [$designersController, 'dashboard']);
 
-// Empresas e Usuários de Empresa
 $router->add('POST',  '/api/empresas/rascunhos',               [$empresasController, 'guardarRascunho']);
 $router->add('POST',  '/api/empresas',                         [$empresasController, 'registrarComAssinatura']);
 $router->add('GET',   '/api/empresas',                         [$empresasController, 'listar']);
@@ -86,7 +79,6 @@ $router->add('GET',   '/api/empresas/consulta-cnpj/{cnpj}',    [$empresasControl
 $router->add('PATCH', '/api/empresas/{id}',                    [$empresasController, 'atualizarPerfil']);
 $router->add('GET',   '/api/empresas/{id}/lotes',              [$empresasController, 'listarLotes']);
 
-// Lotes e Jobs de Reserva
 $router->add('GET',    '/api/lotes',                   [$lotesController, 'listar']);
 $router->add('POST',   '/api/lotes',                   [$lotesController, 'criar']);
 $router->add('GET',    '/api/lotes/vitrine',           [$lotesController, 'listarVitrine']);
@@ -101,7 +93,6 @@ $router->add('PATCH',  '/api/lotes/{id}/recebimento',  [$lotesController, 'confi
 $router->add('POST',   '/api/lotes/{id}/cancelamento', [$lotesController, 'cancelar']);
 $router->add('POST',   '/api/jobs/expirar-reservas',   [$lotesController, 'expirarReservas']);
 
-// Projetos e Rastreabilidade Pública (QR Code)
 $router->add('GET',   '/api/projetos/{id}',                   [$projetosController, 'obter']);
 $router->add('GET',   '/api/projetos/{id}/qrcode',            [$projetosController, 'qrcode']);
 $router->add('PATCH', '/api/projetos/{id}/finalizacao',       [$projetosController, 'finalizar']);
@@ -110,7 +101,6 @@ $router->add('PATCH', '/api/projetos/{id}/conclusao',         [$projetosControll
 $router->add('GET',   '/api/publico/pecas/{codigo}',          [$projetosController, 'obter']);
 $router->add('GET',   '/api/publico/pecas/{codigo}/qrcode',   [$projetosController, 'qrcode']);
 
-// Notificações (BE-17) — sempre do usuário logado; nunca de terceiros.
 $router->add('GET', '/api/notificacoes', function ($params) {
     $sessao = Auth::exigirAutenticacao();
     $lista  = Notificacoes::listarDaSessao($sessao, isset($params['tipo']) ? (string)$params['tipo'] : null);
@@ -155,10 +145,8 @@ $router->add('POST', '/api/notificacoes', function ($data) {
     ]);
 });
 
-// Endereços
 $router->add('GET', '/api/enderecos/cep/{cep}', [$enderecosController, 'buscarCep']);
 
-// Introspecção do Schema (DDL)
 $router->add('GET', '/api/schema',     [$schemaController, 'listar']);
 $router->add('GET', '/api/schema/ddl', [$schemaController, 'ddl']);
 

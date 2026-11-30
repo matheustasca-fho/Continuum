@@ -7,10 +7,6 @@ require_once __DIR__ . '/../models/Empresas.php';
 
 class AuthController {
 
-    /**
-     * POST /api/auth/login
-     * Busca o usuário no perfil informado e valida o hash da senha gravado no banco com password_verify().
-     */
     public function login($data) {
         $perfil        = strtolower(trim((string)($data['perfil'] ?? 'doador')));
         $identificador = trim((string)($data['identificador'] ?? $data['login'] ?? ''));
@@ -117,9 +113,6 @@ class AuthController {
         }
     }
 
-    /**
-     * DELETE/POST /api/auth/logout
-     */
     public function logout($data = []) {
         Auth::invalidarSessao();
         http_response_code(200);
@@ -130,9 +123,6 @@ class AuthController {
         ]);
     }
 
-    /**
-     * PATCH /api/auth/senha
-     */
     public function redefinirSenha($data) {
         $identificador = trim((string)($data['identificador'] ?? ''));
         $novaSenha     = (string)($data['novaSenha'] ?? '');

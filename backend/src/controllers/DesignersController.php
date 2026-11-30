@@ -25,9 +25,6 @@ class DesignersController {
         return $sessao;
     }
 
-    /**
-     * POST /api/designers
-     */
     public function registrar($data) {
         try {
             $novo = Designers::registrar($data);
@@ -53,9 +50,6 @@ class DesignersController {
         }
     }
 
-    /**
-     * PATCH /api/designers/{id}
-     */
     public function atualizarPerfil($data) {
         try {
             $id = (string)($data['id'] ?? '');
@@ -95,9 +89,6 @@ class DesignersController {
         }
     }
 
-    /**
-     * GET /api/designers/me
-     */
     public function meuPerfil($params) {
         try {
             $sessao = Auth::exigirAutenticacao(['designer']);
@@ -121,9 +112,6 @@ class DesignersController {
         }
     }
 
-    /**
-     * GET /api/designers/{id}/lotes
-     */
     public function listarMeusLotes($params) {
         try {
             $id = (string)($params['id'] ?? '');
@@ -145,9 +133,6 @@ class DesignersController {
         }
     }
 
-    /**
-     * GET /api/designers/{id}/projetos
-     */
     public function listarMeusProjetos($params) {
         try {
             $id = (string)($params['id'] ?? '');
@@ -169,9 +154,6 @@ class DesignersController {
         }
     }
 
-    /**
-     * GET /api/designers/{id}/dashboard
-     */
     public function dashboard($params) {
         try {
             $id = (string)($params['id'] ?? '');

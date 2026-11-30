@@ -3,7 +3,6 @@
 require_once __DIR__ . '/../config/Database.php';
 
 class Auth {
-    // Fatores de conversão ambiental centralizados (AN-15 / BE-16 / BE-22)
     public const FATOR_AGUA_LITROS_POR_KG = 80.0;
     public const FATOR_CO2_KG_POR_KG      = 2.5;
 
@@ -20,7 +19,6 @@ class Auth {
         if (strlen($d) !== 11 || preg_match('/^(\d)\1{10}$/', $d)) {
             return false;
         }
-        // Aceita CPFs das contas de demonstração do seed do banco Oracle
         for ($t = 9; $t < 11; $t++) {
             $sum = 0;
             for ($c = 0; $c < $t; $c++) {
@@ -57,9 +55,6 @@ class Auth {
         return true;
     }
 
-    /**
-     * Valida upload de foto (JPG/PNG até 2MB) — BE-04.4 e BE-11.4
-     */
     public static function validarFoto($foto): void {
         if ($foto === null || $foto === '') {
             return;
@@ -68,7 +63,6 @@ class Auth {
         if ($str === '') {
             return;
         }
-        // Data URL base64
         if (stripos($str, 'data:') === 0) {
             if (!preg_match('#^data:image/(jpeg|jpg|png);base64,([A-Za-z0-9+/=\r\n]+)$#i', $str, $m)) {
                 throw new InvalidArgumentException('Formato de imagem inválido. Utilize apenas JPG ou PNG.');
@@ -79,7 +73,6 @@ class Auth {
             }
             return;
         }
-        // URL ou nome de arquivo
         $pathOnly = parse_url($str, PHP_URL_PATH) ?: $str;
         $ext = strtolower(pathinfo($pathOnly, PATHINFO_EXTENSION));
         if ($ext !== '' && !in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
@@ -96,24 +89,20 @@ class Auth {
         }
     }
 
-    /**
-     * Lista feriados nacionais e estaduais/municipais de SP (YYYY-MM-DD) — AN-04 / BE-08.3
-     */
     public static function feriadosSP(int $ano): array {
         $fixos = [
-            "$ano-01-01", // Confraternização Universal
-            "$ano-01-25", // Aniversário de São Paulo
-            "$ano-04-21", // Tiradentes
-            "$ano-05-01", // Dia do Trabalho
-            "$ano-07-09", // Revolução Constitucionalista (SP)
-            "$ano-09-07", // Independência do Brasil
-            "$ano-10-12", // Nossa Senhora Aparecida
-            "$ano-11-02", // Finados
-            "$ano-11-15", // Proclamação da República
-            "$ano-11-20", // Consciência Negra
-            "$ano-12-25", // Natal
+            "$ano-01-01",
+            "$ano-01-25",
+            "$ano-04-21",
+            "$ano-05-01",
+            "$ano-07-09",
+            "$ano-09-07",
+            "$ano-10-12",
+            "$ano-11-02",
+            "$ano-11-15",
+            "$ano-11-20",
+            "$ano-12-25",
         ];
-        // Feriados móveis principais 2025-2027
         $moveis = [
             2025 => ['2025-03-03', '2025-03-04', '2025-04-18', '2025-06-19'],
             2026 => ['2026-02-16', '2026-02-17', '2026-04-03', '2026-06-04'],
@@ -123,7 +112,7 @@ class Auth {
     }
 
     public static function ehDiaUtil(DateTimeImmutable $dt): bool {
-        $dow = (int)$dt->format('N'); // 6 = Sábado, 7 = Domingo
+        $dow = (int)$dt->format('N');
         if ($dow >= 6) {
             return false;
         }
@@ -132,9 +121,6 @@ class Auth {
         return !in_array($ymd, self::feriadosSP($ano), true);
     }
 
-    /**
-     * Adiciona N dias úteis ignorando sábados, domingos e feriados — AN-04 / BE-08.3
-     */
     public static function adicionarDiasUteis(?string $dataBaseIso = null, int $diasUteis = 10): DateTimeImmutable {
         try {
             $dt = $dataBaseIso ? new DateTimeImmutable($dataBaseIso) : new DateTimeImmutable('now');
@@ -151,10 +137,6 @@ class Auth {
         return $dt;
     }
 
-    // Estado de domínio persistido em colunas do Oracle (migração database/migracao_estado_no_banco.sql).
-    // [tabela, coluna-chave, chave numérica?, campo => [coluna, tipo, tamanho]]
-    // Tipos: s texto, n número, b booleano (0/1), l lista separada por vírgula, c CLOB, cl lista em CLOB (uma por linha).
-    // Campo com ponto (briefing.ideiaMarca) é subcampo de objeto. Campos fora do mapa não são persistidos.
     private const SECOES = [
         'lotesMeta' => ['LOTES', 'CD_LOTE', true, [
             'empresaId'                  => ['CNPJ_EMPRESA', 's', 14],
@@ -239,8 +221,6 @@ class Auth {
         return $state;
     }
 
-    // Memo por requisição (getState é chamado a cada linha de lote/projeto) e snapshot do que veio do
-    // banco: saveState grava só as linhas que mudaram, então requisições paralelas não se sobrescrevem.
     private static ?array $stateMemo = null;
     private static array $stateSnapshot = [];
 
@@ -259,7 +239,6 @@ class Auth {
         return $rows;
     }
 
-    // Executa um comando; $clobs são binds gravados como CLOB (fotos em base64 passam de 4000 bytes).
     private static function executar(string $sql, array $binds = [], array $clobs = []): bool {
         $conn = Database::getConnection();
         $stmt = oci_parse($conn, $sql);
@@ -285,7 +264,6 @@ class Auth {
         return $ok;
     }
 
-    // Retorna [existe, valor]: campo ausente não é gravado; null explícito limpa a coluna.
     private static function lerCampo(array $meta, string $campo): array {
         $v = $meta;
         foreach (explode('.', $campo) as $parte) {
@@ -337,20 +315,17 @@ class Auth {
             }
         }
 
-        // Doações vinculadas ao lote vêm de DOACAO.ID_LOTE
         foreach (self::consultar('SELECT ID_LOTE, ID_DOACAO FROM DOACAO WHERE ID_LOTE IS NOT NULL ORDER BY ID_DOACAO') as $row) {
             $cd = trim((string)$row['ID_LOTE']);
             if (isset($state['lotesMeta'][$cd])) {
                 $state['lotesMeta'][$cd]['doacoesVinculadas'][] = 'DOA-' . $row['ID_DOACAO'];
             }
         }
-        // Checklist de inspeção: só se chega a FINALIZADO com os 4 itens marcados (Projetos::alterarStatus)
         foreach ($state['projetosMeta'] as $cd => $p) {
             if (($p['status'] ?? '') === 'FINALIZADO') {
                 $state['projetosMeta'][$cd]['checklistInspecao'] = [true, true, true, true];
             }
         }
-        // Horários de funcionamento da loja (tabela HORARIO_FUNCIONAMENTO)
         foreach (self::consultar('SELECT CNPJ_EMPRESA, NR_DIA_SEMANA, HR_ABERTURA, HR_FECHAMENTO FROM HORARIO_FUNCIONAMENTO ORDER BY CNPJ_EMPRESA, NR_DIA_SEMANA') as $row) {
             $state['empresasMeta'][trim($row['CNPJ_EMPRESA'])]['horariosFuncionamento'][] = [
                 'diaSemana'  => self::DIAS_SEMANA[(int)$row['NR_DIA_SEMANA']] ?? (string)$row['NR_DIA_SEMANA'],
@@ -358,7 +333,6 @@ class Auth {
                 'fechamento' => $row['HR_FECHAMENTO'],
             ];
         }
-        // Cupons de ciclo: linhas de DESCONTO com CHAVE_CICLO (gravadas em Doadores::materializarCupomNoBanco)
         $sqlCupom = "SELECT d.ID_DESCONTO, d.CD_CUPOM, d.CPF_DOADOR, d.CHAVE_CICLO, d.DT_CRIACAO, d.DT_UTILIZACAO,
                             d.PORCENTAGEM, TO_CHAR(d.VALIDADE_CUPOM, 'YYYY-MM-DD') AS VALIDADE, TRIM(d.CNPJ_EMPRESA) AS CNPJ,
                             e.NM_FANTASIA,
@@ -435,7 +409,7 @@ class Auth {
                             default:   $v = is_scalar($v) ? (string)$v : null;
                         }
                         if ($v !== null && $tam) {
-                            $v = mb_strcut((string)$v, 0, $tam, 'UTF-8'); // tamanho da coluna é em bytes
+                            $v = mb_strcut((string)$v, 0, $tam, 'UTF-8');
                         }
                     }
                     if ($tipo === 'c' || $tipo === 'cl') {
@@ -476,7 +450,6 @@ class Auth {
                 }
                 $dia = (string)($h['diaSemana'] ?? '');
                 $idx = array_search($dia, self::DIAS_SEMANA, true);
-                // "Segunda a sábado" (texto livre do cadastro) vira uma linha por dia útil + sábado
                 $dias = is_numeric($dia) ? [(int)$dia] : ($idx !== false ? [$idx] : [1, 2, 3, 4, 5, 6]);
                 foreach ($dias as $d) {
                     self::executar(
@@ -487,7 +460,6 @@ class Auth {
             }
         }
 
-        // Cupons são gravados direto em DESCONTO na geração; aqui só se registra o uso (uma única vez).
         foreach (($state['cuponsUtilizados'] ?? []) as $cod => $dt) {
             if (!isset($antes['cuponsUtilizados'][$cod])) {
                 self::executar(
@@ -525,11 +497,9 @@ class Auth {
             }
         }
 
-        // O próximo getState relê o banco, igual a uma nova requisição.
         self::$stateMemo = null;
     }
 
-    // Sessão sem armazenamento: o token identifica perfil + id e os dados são remontados do banco a cada requisição.
     private static array $sessoesMemo = [];
     private static bool $montandoSessao = false;
 
@@ -547,7 +517,6 @@ class Auth {
         return $sessaoData;
     }
 
-    // Tokens não são guardados no servidor: o logout é o front descartar o token.
     public static function invalidarSessao(?string $token = null): void {
         $tok = $token ?: self::obterTokenHeader();
         if ($tok) {
@@ -578,7 +547,6 @@ class Auth {
         if (!preg_match('/^token-(doador|designer|empresa)-(.+)$/i', $token, $m)) {
             return null;
         }
-        // formatar() dos models pode consultar a sessão: evita recursão enquanto ela é montada
         if (self::$montandoSessao) {
             return null;
         }
@@ -594,7 +562,6 @@ class Auth {
         return self::$sessoesMemo[$token] = $sessao;
     }
 
-    // Mesmos dados que o AuthController::login monta, lidos do banco pelo id do token.
     private static function montarSessao(string $perfil, string $id): ?array {
         if ($perfil === 'doador') {
             require_once __DIR__ . '/Doadores.php';
@@ -616,7 +583,6 @@ class Auth {
         }
 
         require_once __DIR__ . '/Empresas.php';
-        // Token de empresa carrega o ID_USUARIO; CNPJ (14 dígitos) resolve para o admin da empresa.
         if (strlen(self::onlyDigits($id)) === 14) {
             $row = Empresas::garantirAdminEmpresa($id);
         } else {
@@ -651,9 +617,6 @@ class Auth {
         return null;
     }
 
-    /**
-     * Exige sessão autenticada e opcionalmente restringe aos perfis permitidos (BE-01.7, BE-01.9)
-     */
     public static function exigirAutenticacao(?array $perfisPermitidos = null): array {
         $sessao = self::obterSessaoRequisicao();
         if (!$sessao) {
@@ -678,9 +641,6 @@ class Auth {
         return $sessao;
     }
 
-    /**
-     * Exige sessão de empresa com perfil ADMIN (BE-18.3, BE-18.4)
-     */
     public static function exigirAdminEmpresa(): array {
         $sessao = self::exigirAutenticacao(['empresa']);
         $perfilEmp = strtoupper((string)($sessao['usuarioEmpresa']['perfil'] ?? $sessao['perfilEmpresa'] ?? 'ADMIN'));
@@ -711,7 +671,6 @@ class Auth {
         }
         $docDigits = self::onlyDigits($ignorarCpfCnpj);
 
-        // 1. DOADOR
         $sql = "SELECT CPF FROM DOADOR WHERE LOWER(TRIM(EMAIL_DOADOR)) = :email";
         $stmt = oci_parse($conn, $sql);
         oci_bind_by_name($stmt, ':email', $emailNorm);
@@ -724,7 +683,6 @@ class Auth {
         }
         oci_free_statement($stmt);
 
-        // 2. CONFECCIONISTA
         $sql = "SELECT CPF_CNPJ FROM CONFECCIONISTA WHERE LOWER(TRIM(EMAIL_CONF)) = :email";
         $stmt = oci_parse($conn, $sql);
         oci_bind_by_name($stmt, ':email', $emailNorm);
@@ -737,7 +695,6 @@ class Auth {
         }
         oci_free_statement($stmt);
 
-        // 3. USUARIO_EMPRESA
         $sql = "SELECT ID_USUARIO, CNPJ_EMPRESA FROM USUARIO_EMPRESA WHERE LOWER(TRIM(EMAIL)) = :email";
         $stmt = oci_parse($conn, $sql);
         oci_bind_by_name($stmt, ':email', $emailNorm);

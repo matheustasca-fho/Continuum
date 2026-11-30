@@ -4,9 +4,6 @@ require_once __DIR__ . '/../models/Enderecos.php';
 
 class EnderecosController {
 
-    /**
-     * GET /api/enderecos/cep/{cep}
-     */
     public function buscarCep($params) {
         try {
             $cep   = (string)($params['cep'] ?? '');

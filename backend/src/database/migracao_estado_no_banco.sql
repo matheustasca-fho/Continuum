@@ -1,11 +1,4 @@
--- ============================================================
--- CONTINUUM — Migração: estado de domínio sai do JSON local e vai para colunas do Oracle
--- Usada por Auth::getState()/saveState() (models/Auth.php). Somente ADD COLUMN e a tabela NOTIFICACAO.
--- Reaproveita o que já existia: HORARIO_FUNCIONAMENTO (horários), RASTREAMENTO (timeline do projeto),
--- DOACAO.ID_LOTE (doações do lote) e DESCONTO (cupom do ciclo de 5 doações).
--- ============================================================
 
--- Lote: dono, código, briefing, cartilha, reserva, logística e cancelamento
 ALTER TABLE LOTES ADD (
     CNPJ_EMPRESA            VARCHAR2(14),
     CD_CODIGO               VARCHAR2(30),
@@ -34,7 +27,6 @@ ALTER TABLE LOTES ADD (
     DT_CANCELAMENTO         VARCHAR2(40)
 );
 
--- Projeto: vínculo com o lote, status, prazos e dados da peça entregue
 ALTER TABLE PROJETOS ADD (
     CD_LOTE          NUMBER,
     DS_STATUS        VARCHAR2(40),
@@ -76,10 +68,8 @@ ALTER TABLE DOADOR ADD (
     DS_FOTO             CLOB
 );
 
--- Situação da doação na contagem de ciclos de cupom
 ALTER TABLE DOACAO ADD (ST_CONTAGEM VARCHAR2(20));
 
--- Cupom do ciclo de 5 doações: código, doador (com ou sem conta), ciclo e uso. UNIQUE impede cupom duplicado.
 ALTER TABLE DESCONTO ADD (
     CD_CUPOM      VARCHAR2(30),
     CPF_DOADOR    VARCHAR2(11),
@@ -90,7 +80,6 @@ ALTER TABLE DESCONTO ADD (
     CONSTRAINT UK_DESCONTO_CUPOM UNIQUE (CD_CUPOM)
 );
 
--- Notificações (antes em notificacoes)
 CREATE TABLE NOTIFICACAO (
     ID_NOTIFICACAO      VARCHAR2(80)   NOT NULL,
     CHAVE_UNICA         VARCHAR2(300),

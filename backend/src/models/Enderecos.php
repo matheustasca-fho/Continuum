@@ -118,7 +118,6 @@ class Enderecos {
             $uf         = ($uf && $uf !== 'SP') ? $uf : $fb['uf'];
         }
 
-        // Cadastro sem rua/bairro (ex.: só CEP) consulta o ViaCEP em vez de gravar placeholders
         if ($logradouro === '' || $bairro === '') {
             $via = self::consultarViaCep($cepLimpo);
             if ($via) {
@@ -133,7 +132,6 @@ class Enderecos {
         $bairroNorm = mb_substr(trim($bairro ?: 'Centro'), 0, 100);
         $logrNorm   = mb_substr(trim($logradouro ?: 'Logradouro'), 0, 150);
 
-        // 1. Garante ESTADO
         $stmt = oci_parse($conn, "SELECT ID_ESTADO FROM ESTADO WHERE UPPER(TRIM(SG_ESTADO)) = :uf");
         oci_bind_by_name($stmt, ':uf', $ufNorm);
         oci_execute($stmt);
@@ -156,7 +154,6 @@ class Enderecos {
             oci_free_statement($ins);
         }
 
-        // 2. Garante CIDADE
         $stmt = oci_parse($conn, "SELECT ID_CIDADE FROM CIDADE WHERE UPPER(TRIM(NM_CIDADE)) = UPPER(:cid) AND ID_ESTADO = :est");
         oci_bind_by_name($stmt, ':cid', $cidadeNorm);
         oci_bind_by_name($stmt, ':est', $idEstado);
@@ -180,7 +177,6 @@ class Enderecos {
             oci_free_statement($ins);
         }
 
-        // 3. Garante BAIRRO
         $stmt = oci_parse($conn, "SELECT ID_BAIRRO FROM BAIRRO WHERE UPPER(TRIM(NM_BAIRRO)) = UPPER(:bai) AND CD_CIDADE = :cid");
         oci_bind_by_name($stmt, ':bai', $bairroNorm);
         oci_bind_by_name($stmt, ':cid', $idCidade);
@@ -204,7 +200,6 @@ class Enderecos {
             oci_free_statement($ins);
         }
 
-        // Verifica se o CEP já está cadastrado
         $sqlCheck = "SELECT CEP, LOGRADOURO, ID_BAIRRO FROM CEP WHERE TRIM(CEP) = :cep";
         $stmt = oci_parse($conn, $sqlCheck);
         oci_bind_by_name($stmt, ':cep', $cepLimpo);
@@ -224,7 +219,6 @@ class Enderecos {
             return $cepLimpo;
         }
 
-        // 4. Insere CEP
         $ins = oci_parse($conn, "INSERT INTO CEP (CEP, LOGRADOURO, ID_BAIRRO) VALUES (:cep, :logr, :bai)");
         oci_bind_by_name($ins, ':cep', $cepLimpo);
         oci_bind_by_name($ins, ':logr', $logrNorm);
@@ -235,7 +229,6 @@ class Enderecos {
         return $cepLimpo;
     }
 
-    /** Consulta o ViaCEP sem gravar nada no banco. Retorna null se indisponível ou CEP inexistente. */
     private static function consultarViaCep(string $cepLimpo): ?array {
         if (!function_exists('curl_init')) {
             return null;
@@ -266,13 +259,11 @@ class Enderecos {
             return null;
         }
 
-        // 1. Tenta no banco Oracle primeiro
         $doBanco = self::obterDoBanco($cepLimpo);
         if ($doBanco !== null) {
             return $doBanco;
         }
 
-        // 2. Tenta consultar ViaCEP
         $json = self::consultarViaCep($cepLimpo);
         if ($json) {
             $logr = $json['logradouro'] ?? '';
@@ -290,7 +281,6 @@ class Enderecos {
             ];
         }
 
-        // 3. Fallback local
         $fallbacks = self::fallbacks();
         if (isset($fallbacks[$cepLimpo])) {
             $fb = $fallbacks[$cepLimpo];

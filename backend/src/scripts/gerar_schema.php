@@ -1,12 +1,4 @@
 <?php
-/**
- * CLI: lista as tabelas do schema Oracle e gera o arquivo DDL (.sql).
- *
- * Uso (dentro do container / ambiente com OCI8):
- *   php scripts/gerar_schema.php [caminho_saida.sql]
- *
- * Variáveis de ambiente: DB_USER, DB_PASSWORD, DB_SERVICE, DB_SCHEMA (opcional), TNS_ADMIN.
- */
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);

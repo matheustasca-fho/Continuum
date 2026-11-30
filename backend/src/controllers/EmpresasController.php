@@ -7,9 +7,6 @@ require_once __DIR__ . '/../models/Auth.php';
 
 class EmpresasController {
 
-    /**
-     * POST /api/empresas/rascunhos
-     */
     public function guardarRascunho($data) {
         try {
             $empresa = $data['empresa'] ?? $data;
@@ -38,9 +35,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * POST /api/empresas
-     */
     public function registrarComAssinatura($data) {
         try {
             $empresa   = $data['empresa'] ?? $data;
@@ -70,9 +64,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * PATCH /api/empresas/{id}
-     */
     public function atualizarPerfil($data) {
         try {
             $sessao = Auth::exigirAdminEmpresa();
@@ -113,9 +104,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas
-     */
     public function listar($params) {
         try {
             $empresas = Empresas::listarTodas();
@@ -135,9 +123,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/me
-     */
     public function minhaEmpresa($params) {
         try {
             Auth::exigirAutenticacao(['empresa']);
@@ -158,9 +143,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * Calcula os dados de dashboard e indicadores ESG com filtro por período (BE-16.3, BE-19.8, BE-22.1)
-     */
     private function calcularIndicadoresEmpresa(array $params): array {
         $empresa  = Empresas::obterAtual();
         $cnpj     = $empresa['cnpj'] ?? '';
@@ -188,7 +170,6 @@ class EmpresasController {
             $fimTs = strtotime((string)$params['dataFim'] . ' 23:59:59') ?: $agora;
         }
 
-        // Doações da empresa
         $conn = Database::getConnection();
         $doacoes = [];
         $stmt = oci_parse($conn, "SELECT ID_DOACAO, CPF_INFORMADO, PESO_KG, DS_ITENS, ST_CURADORIA, TO_CHAR(DT_DOACAO, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS DT_ISO FROM DOACAO WHERE TRIM(CNPJ_EMPRESA) = :cnpj");
@@ -231,7 +212,6 @@ class EmpresasController {
             oci_free_statement($stmtDe);
         }
 
-        // Filtra lotes pelo período quando aplicável
         $lotesPeriodo = [];
         foreach ($lotes as $l) {
             $ts = strtotime($l['criadoEm'] ?? '') ?: $agora;
@@ -276,7 +256,6 @@ class EmpresasController {
         $cuponsCount = (int)(oci_fetch_assoc($stmtCup)['QTD'] ?? 0);
         oci_free_statement($stmtCup);
 
-        // Métricas mensais de cancelamento por motivo na loja (BE-19.8)
         $cancelamentosPorMotivo = [];
         $cancelamentosMensais   = [];
         $sqlCanc = "SELECT c.MOMENTO,
@@ -297,7 +276,6 @@ class EmpresasController {
             oci_free_statement($stmtC);
         }
 
-        // Também contabiliza cancelamentos salvos em lotesMeta
         $state = Auth::getState();
         foreach (($state['lotesMeta'] ?? []) as $cd => $lMeta) {
             if (($lMeta['empresaId'] ?? $cnpj) === $cnpj && !empty($lMeta['cancelamento'])) {
@@ -342,9 +320,6 @@ class EmpresasController {
         ];
     }
 
-    /**
-     * GET /api/empresas/me/dashboard
-     */
     public function dashboard($params) {
         try {
             Auth::exigirAutenticacao(['empresa']);
@@ -366,9 +341,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/me/certificado (BE-22.2, BE-22.3)
-     */
     public function certificado($params) {
         try {
             Auth::exigirAutenticacao(['empresa']);
@@ -380,7 +352,6 @@ class EmpresasController {
 
             $textoCert = "CERTIFICADO DE SUSTENTABILIDADE CONTINUUM | Empresa: {$emp['nomeFantasia']} ({$emp['cnpj']}) | Periodo: {$per} | KG Redirecionados: {$imp['kgRedirecionados']} kg | Agua Economizada: {$imp['aguaEconomizadaLitros']} L | CO2 Evitado: {$imp['co2EvitadoKg']} kg | Codigo: {$codVerificador}";
 
-            // Gera um PDF 1.4 válido com os dados reais do período
             $pdfContent = "%PDF-1.4\n"
                 . "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
                 . "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
@@ -452,9 +423,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/me/usuarios
-     */
     public function listarUsuarios($params) {
         try {
             Auth::exigirAdminEmpresa();
@@ -475,9 +443,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * POST /api/empresas/me/usuarios
-     */
     public function salvarUsuario($data) {
         try {
             Auth::exigirAdminEmpresa();
@@ -504,9 +469,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * PATCH /api/empresas/me/usuarios/{id}/status
-     */
     public function alternarStatusUsuario($data) {
         try {
             Auth::exigirAdminEmpresa();
@@ -533,9 +495,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * PATCH /api/empresas/me/usuarios/{id}
-     */
     public function atualizarUsuario($data) {
         try {
             Auth::exigirAdminEmpresa();
@@ -561,9 +520,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * POST /api/empresas/sessao/validar-admin
-     */
     public function validarSenhaAdmin($data) {
         try {
             $senha  = (string)($data['senha'] ?? '');
@@ -586,9 +542,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/{id}/lotes
-     */
     public function listarLotes($params) {
         try {
             $id    = (string)($params['id'] ?? '');
@@ -610,9 +563,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/projetos
-     */
     public function listarProjetos($params) {
         try {
             Auth::exigirAutenticacao(['empresa']);
@@ -633,9 +583,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/consulta-cnpj/{cnpj}
-     */
     public function consultarCnpj($params) {
         try {
             $cnpj = (string)($params['cnpj'] ?? '');
@@ -656,9 +603,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * GET /api/empresas/me/doacoes
-     */
     public function listarDoacoes($params) {
         try {
             Auth::exigirAutenticacao(['empresa']);
@@ -679,9 +623,6 @@ class EmpresasController {
         }
     }
 
-    /**
-     * POST /api/empresas/me/doacoes
-     */
     public function registrarDoacao($data) {
         try {
             Auth::exigirAutenticacao(['empresa']);

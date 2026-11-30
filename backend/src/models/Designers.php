@@ -56,8 +56,6 @@ class Designers {
             }
         }
 
-
-        // Verifica se existe lote reservado ativo para este designer
         $reservaAtiva = null;
         foreach (($state['lotesMeta'] ?? []) as $cdLote => $lMeta) {
             if (($lMeta['designerId'] ?? '') === $digits
@@ -110,7 +108,6 @@ class Designers {
             'reservaAtiva'               => $reservaAtiva,
         ];
 
-        // Regra BE-19.6 e BE-19.7: O designer NUNCA vê a própria nota interna ou marca de restrição; apenas a empresa vê!
         if ($incluirDadosInternosEmpresa === null) {
             $sessao = Auth::obterSessaoRequisicao();
             $incluirDadosInternosEmpresa = (($sessao['perfil'] ?? '') === 'empresa');
@@ -177,7 +174,7 @@ class Designers {
             }
         }
 
-        return null; // sem sessão de designer não há designer "atual"
+        return null;
     }
 
     public static function registrar(array $dados): array {
