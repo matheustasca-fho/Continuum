@@ -11,6 +11,7 @@ import {
 import { conectarBuscaCep } from "../../../../js/shared/cep.js";
 import {
   runWithDynamicLoading,
+  setButtonLoading,
   evaluatePasswordStrength,
 } from "../../../../js/shared/loader.js";
 
@@ -416,8 +417,9 @@ document.addEventListener("DOMContentLoaded", () => {
         instagram: "",
         site: "",
       });
-      status.textContent = "Cadastro realizado com sucesso!";
-      form.reset();
+      // Religa o loading (a rota o desliga ao responder) e só sai da tela após o ciclo da animação.
+      setButtonLoading(e.submitter || form.querySelector("[type='submit']"), true);
+      setTimeout(() => (window.location.href = "../../login/"), 1600);
     } catch (err) {
       setStatus(err.message || "Não foi possível concluir o cadastro.");
     }

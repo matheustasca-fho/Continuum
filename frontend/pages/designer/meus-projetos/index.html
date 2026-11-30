@@ -12,6 +12,7 @@
     />
     <link rel="stylesheet" href="../../../css/global.css" />
     <link rel="stylesheet" href="../status-projetos/style.css" />
+    <link rel="stylesheet" href="../meus-lotes/style.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="../../../components/header/header.css" />
   </head>
@@ -38,51 +39,81 @@
       ></div>
 
       <main data-skeleton class="main-content">
-        <section class="projects-page" aria-labelledby="projectsTitle">
-          <header class="projects-page__header">
-            <p class="projects-page__eyebrow">CRIAÇÕES AUTORAIS · UPCYCLING</p>
-            <h1 id="projectsTitle" class="projects-page__title">
-              Meus projetos
-            </h1>
-            <p class="projects-page__subtitle">
-              Registre a história do seu processo criativo, informe a quantidade
-              de peças geradas e envie para aprovação da loja parceira.
-            </p>
+        <div class="page">
+          <header class="page-header">
+            <div>
+              <span class="text-breadcrumb reveal" style="--d: 0.05">
+                CRIAÇÕES AUTORAIS · UPCYCLING
+              </span>
+              <h1 class="page-header__title" aria-label="Meus projetos">
+                <span class="word" aria-hidden="true">
+                  <span style="--w: 0">Meus</span>
+                </span>
+                <span class="word" aria-hidden="true">
+                  <span style="--w: 1">projetos</span>
+                </span>
+              </h1>
+              <p class="page-header__subtitle reveal" style="--d: 0.2">
+                Registre a história do seu processo criativo, informe a
+                quantidade de peças geradas e envie para aprovação da loja
+                parceira.
+              </p>
+            </div>
+
+            <div class="summary-tag reveal" style="--d: 0.25" aria-live="polite">
+              <span class="summary-tag__label">Material em uso</span>
+              <div class="summary-tag__value">
+                <span id="totalKg">0</span>
+                <span class="summary-tag__unit">KG</span>
+              </div>
+              <span class="summary-tag__sub" id="totalSub">0 projetos</span>
+            </div>
           </header>
 
-          <section class="projects-board" aria-label="Catálogo de projetos">
-            <div class="projects-toolbar">
-              <div
-                class="projects-tabs"
-                role="tablist"
-                aria-label="Filtrar projetos"
-              ></div>
-
-              <div class="projects-search">
-                <input
-                  type="search"
-                  id="searchProjects"
-                  placeholder="Buscar por peça, lote ou loja..."
-                  aria-label="Buscar projetos"
-                />
-              </div>
+          <div class="toolbar reveal" style="--d: 0.3">
+            <div class="filters" id="filters" role="tablist" aria-label="Filtrar por status">
+              <span class="filters__indicator" id="filterIndicator" aria-hidden="true"></span>
+              <button class="filter is-active" role="tab" aria-selected="true" data-filter="todos" type="button">
+                Todos <span class="filter__count" data-count="todos">0</span>
+              </button>
+              <button class="filter" role="tab" aria-selected="false" data-filter="andamento" type="button">
+                Em andamento <span class="filter__count" data-count="andamento">0</span>
+              </button>
+              <button class="filter" role="tab" aria-selected="false" data-filter="enviado" type="button">
+                Enviados <span class="filter__count" data-count="enviado">0</span>
+              </button>
+              <button class="filter" role="tab" aria-selected="false" data-filter="finalizado" type="button">
+                Finalizados <span class="filter__count" data-count="finalizado">0</span>
+              </button>
             </div>
 
-            <div
-              class="projects-list"
-              id="projectsList"
-              aria-live="polite"
-            ></div>
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input class="search__input" id="searchProjects" type="search" placeholder="Buscar por peça, lote ou loja..." aria-label="Buscar projetos" autocomplete="off" />
+            </label>
+          </div>
 
-            <div class="projects-empty" id="projectsEmpty" hidden>
-              <strong>Nenhum projeto encontrado</strong>
-              <span>
-                Confirme o recebimento de um lote em "Meus Lotes" para iniciar
-                um novo projeto criativo.
-              </span>
-            </div>
-          </section>
-        </section>
+          <ul class="lotes" id="projectsList" aria-live="polite"></ul>
+
+          <div class="empty" id="projectsEmpty" hidden>
+            <svg viewBox="0 0 72 72" fill="none" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="18" y="10" width="24" height="6" rx="2" />
+              <rect x="18" y="44" width="24" height="6" rx="2" />
+              <path d="M22 16v28M38 16v28" opacity="0.4" />
+              <path d="M22 22h16M22 28h16M22 34h16M22 40h16" opacity="0.6" />
+              <path class="thread" d="M42 30 C 52 30, 50 50, 60 54 S 66 64, 58 66" />
+            </svg>
+            <h2 class="empty__title">Nenhum projeto encontrado</h2>
+            <p class="empty__text">
+              Confirme o recebimento de um lote em "Meus Lotes" para iniciar um
+              novo projeto criativo.
+            </p>
+            <a href="../meus-lotes/index.html" class="btn btn--primary">Ver meus lotes</a>
+          </div>
+        </div>
       </main>
     </div>
 
