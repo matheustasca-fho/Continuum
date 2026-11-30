@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config/Database.php';
 
 /**
  * Introspecção do schema Oracle (dicionário de dados ALL_*).
- * O schema inspecionado vem de DB_SCHEMA (.env); se ausente, usa o usuário conectado.
+ * O schema inspecionado vem de DB_SCHEMA (docker-compose.yml); se ausente, usa o usuário conectado.
  * Gera a descrição estruturada das tabelas e o DDL correspondente.
  */
 class Schema {

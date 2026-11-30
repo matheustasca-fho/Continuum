@@ -5,11 +5,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     designer = await api.getDesigner(),
     list = $("projectsList"),
     empty = $("projectsEmpty"),
-    tabs = document.querySelector(".projects-tabs"),
     dialog = $("projectDialog"),
     consent = $("consentDialog");
   let all = await api.getMeusProjetos(designer.id),
-    filter = "TODOS",
+    filter = "todos",
     selected = null;
 
   // Injeta campos de documentação da peça e processo criativo no modal de conclusão (BE-11.1 a BE-11.4)
@@ -39,44 +38,89 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  tabs.replaceChildren();
-  const filters = ["TODOS", ...Object.values(STATUS_LOTE)];
-  filters.forEach((status) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "projects-tabs__tab";
-    b.textContent = status === "TODOS" ? "Todos" : status;
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(status === "TODOS"));
-    b.onclick = () => {
-      filter = status;
-      tabs.querySelectorAll("button").forEach((x) => {
-        x.classList.remove("projects-tabs__tab--active");
-        x.setAttribute("aria-selected", "false");
-      });
-      b.classList.add("projects-tabs__tab--active");
-      b.setAttribute("aria-selected", "true");
-      render();
-    };
-    tabs.appendChild(b);
+  const search = $("searchProjects"),
+    filterBar = $("filters"),
+    indicator = $("filterIndicator");
+
+  const esc = (v) =>
+    String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+
+  const classify = (p) =>
+    p.status === STATUS_LOTE.ENVIADO_LOJA
+      ? "enviado"
+      : String(p.status).startsWith(STATUS_LOTE.FINALIZADO)
+        ? "finalizado"
+        : "andamento";
+  const badgeMod = { andamento: "badge--aguardando", enviado: "badge--aguardando", finalizado: "badge--recebido" };
+
+  const moveIndicator = () => {
+    const active = filterBar.querySelector(".filter.is-active");
+    if (!active) return;
+    indicator.style.width = `${active.offsetWidth}px`;
+    indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+  };
+
+  filterBar.addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter");
+    if (!btn) return;
+    filterBar.querySelectorAll(".filter").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+      b.setAttribute("aria-selected", String(b === btn));
+    });
+    filter = btn.dataset.filter;
+    moveIndicator();
+    render();
+  });
+  window.addEventListener("resize", moveIndicator);
+  search.addEventListener("input", () => render());
+
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest(".lote[data-id]");
+    if (li && e.target.closest('[data-action="open"]')) open(all.find((p) => String(p.id) === li.dataset.id));
   });
 
   const render = () => {
-    const rows = all.filter((p) => filter === "TODOS" || p.status === filter);
-    list.replaceChildren();
-    empty.hidden = rows.length > 0;
-    rows.forEach((p) => {
-      const card = document.createElement("article");
-      card.className = "project-row";
-      card.innerHTML = `<div><h2 class="project-row__title"></h2><p class="project-row__meta"></p><span class="project-row__status"></span></div><button class="project-row__more" type="button">Detalhes</button>`;
-      card.querySelector(".project-row__title").textContent =
-        p.tituloPeca || p.lote_nome || "Projeto";
-      card.querySelector(".project-row__meta").textContent =
-        `${p.codigoLote || ""} · ${p.pesoKg ?? ""} kg`;
-      card.querySelector(".project-row__status").textContent = p.status;
-      card.querySelector("button").onclick = () => open(p);
-      list.appendChild(card);
+    document.querySelectorAll("[data-count]").forEach((el) => {
+      const k = el.dataset.count;
+      el.textContent = all.filter((p) => k === "todos" || classify(p) === k).length;
     });
+    $("totalKg").textContent = all
+      .reduce((n, p) => n + (Number(p.pesoKg) || 0), 0)
+      .toFixed(1)
+      .replace(".", ",");
+    $("totalSub").textContent = `${all.length} projeto(s)`;
+
+    const q = search.value.trim().toLowerCase();
+    const rows = all.filter(
+      (p) =>
+        (filter === "todos" || classify(p) === filter) &&
+        `${p.tituloPeca || ""} ${p.lote_nome || ""} ${p.codigoLote || ""} ${p.lote?.nomeEmpresa || ""}`.toLowerCase().includes(q),
+    );
+    empty.hidden = rows.length > 0;
+    list.innerHTML = rows
+      .map((p) => {
+        const img = p.lote?.image;
+        return `
+          <li class="lote" data-id="${esc(p.id)}">
+            <div class="lote__row">
+              <div class="${img ? "swatch" : "swatch swatch--stitch"}" ${img ? `style="background-image:url('${esc(img)}')"` : ""}></div>
+              <div class="lote__info">
+                <h3 class="lote__title">${esc(p.tituloPeca || p.lote_nome || "Projeto")}</h3>
+                <p class="lote__meta">
+                  <span>${esc(p.codigoLote || "—")}</span>
+                  <span class="sep">·</span>
+                  <span>${esc(String(p.pesoKg ?? "—").replace(".", ","))} kg</span>
+                  ${p.lote?.nomeEmpresa ? `<span class="sep">·</span><span>${esc(p.lote.nomeEmpresa)}</span>` : ""}
+                </p>
+              </div>
+              <div class="lote__aside">
+                <span class="badge ${badgeMod[classify(p)]}">${esc(p.status)}</span>
+                <button type="button" class="btn-pill" data-action="open">Detalhes</button>
+              </div>
+            </div>
+          </li>`;
+      })
+      .join("");
   };
 
   const open = (p) => {
@@ -165,4 +209,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   render();
+  requestAnimationFrame(moveIndicator);
 });

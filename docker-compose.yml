@@ -1,20 +1,43 @@
-version: '1.0'
-
 services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    container_name: continuum_oracle
+    environment:
+      - ORACLE_PASSWORD=Continuum123
+      - APP_USER=DEV
+      - APP_USER_PASSWORD=Continuum123
+    # Porta só no loopback do host (ferramentas locais); nunca exposta à rede pública.
+    ports:
+      - "127.0.0.1:1521:1521"
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+      - ./backend/src/database:/opt/continuum/database:ro
+      - ./backend/docker/oracle-init:/container-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
   api:
     build:
       dockerfile: ./backend/docker/Dockerfile
     container_name: php_api
     ports:
       - "8000:80"
-    env_file:
-      - .env
     volumes:
       - ./backend/src:/var/www/html
-      - ./backend/wallet:/var/www/wallet
     environment:
-      - TNS_ADMIN=/var/www/wallet
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - DB_SERVICE=${DB_SERVICE}
-      - DB_SCHEMA=${DB_SCHEMA}
+      - DB_USER=DEV
+      - DB_PASSWORD=Continuum123
+      - DB_SERVICE=//oracle:1521/FREEPDB1
+      - DB_SCHEMA=DEV
+      # Endereco publico do front, usado na URL gravada no QR Code das tags (sem barra final)
+      - FRONTEND_URL=http://127.0.0.1:5500/frontend
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+volumes:
+  oracle_data:
